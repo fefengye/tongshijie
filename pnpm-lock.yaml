@@ -6,7 +6,9 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  apps/web:
     devDependencies:
       typescript:
         specifier: ^7.0.2

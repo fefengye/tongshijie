@@ -15,7 +15,7 @@ pnpm install     # 或 npm install
 pnpm dev         # 打开终端里显示的地址（默认 http://localhost:5173）
 ```
 
-不想装环境：`pnpm build` 之后直接双击 `dist/index.html` 就能用，构建产物是一个自包含的
+不想装环境：`pnpm build` 之后直接双击 `apps/web/dist/index.html` 就能用，构建产物是一个自包含的
 传统脚本，不需要服务器，也可以放到任意静态托管上。
 
 第一次用，先到「设置」完成三项准备（约 1 分钟）：确认红色镜片戴在哪只眼前、量一下观看距离、
@@ -44,18 +44,18 @@ Vite + TypeScript + Canvas，没有 UI 框架，也没有运行时依赖。
 ```bash
 pnpm run check    # 类型检查
 pnpm test         # 单元测试（换算、分眼颜色、随机点立体图、阶梯、存储）
-pnpm build        # 构建到 dist/，并把脚本改成可直接双击打开的传统脚本
+pnpm build        # 构建到 apps/web/dist/，并把脚本改成可直接双击打开的传统脚本
 ```
 
 目录：
 
 ```
-src/core/     与界面无关的核心：光学换算、分眼渲染、设置、记录、随机点立体图、阶梯
-src/games/    游戏外壳（画布循环、浮层、输入）和各个游戏
-src/ui/       大厅、设置、记录、指南四个页面
+apps/web/src/core/     与界面无关的核心：光学换算、分眼渲染、设置、记录、随机点立体图、阶梯
+apps/web/src/games/    游戏外壳（画布循环、浮层、输入）和各个游戏
+apps/web/src/ui/       大厅、设置、记录、指南四个页面
 ```
 
-分眼颜色映射和视差正负号定义在 `src/core/optics.ts` 与 `src/core/anaglyph.ts`，
+分眼颜色映射和视差正负号定义在 `apps/web/src/core/optics.ts` 与 `apps/web/src/core/anaglyph.ts`，
 符号写反会让用户朝相反方向训练，改动时必须同步更新单元测试。
 
 数据只保存在浏览器本地的 localStorage 里，不上传。
