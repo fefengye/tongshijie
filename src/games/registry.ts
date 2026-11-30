@@ -1,0 +1,46 @@
+import { fmtAmount, fmtArcsec } from "../core/format";
+import { fusionGames } from "./fusion";
+import { hiddenE } from "./rdsGame";
+import { aimShoot } from "./shoot";
+import { nearBalls, ringDepth } from "./stereo";
+import { tigerCage } from "./tiger";
+import { traceLines } from "./trace";
+import type { BestSpec, GameDef } from "./types";
+import { vergenceRange } from "./vergence";
+
+const amount = (v: number) => fmtAmount(v, 1);
+const hold: BestSpec = { key: "peak", dir: "max", label: "最佳", format: amount };
+const stereo: BestSpec = { key: "threshold", dir: "min", label: "最佳", format: fmtArcsec };
+
+const BEST: Record<string, BestSpec> = {
+  "trace-lines": { key: "correct", dir: "max", label: "最佳", format: (v) => `${v} 题` },
+  "tiger-cage": hold,
+  "aim-shoot": { key: "hits", dir: "max", label: "最佳", format: (v) => `${v} 中` },
+  "hold-converge": hold,
+  "manual-converge": hold,
+  "hold-diverge": hold,
+  "manual-diverge": hold,
+  "vergence-range": { key: "bo", dir: "max", label: "集合最佳", format: amount },
+  "near-balls": stereo,
+  "hidden-e": stereo,
+  "ring-depth": stereo,
+};
+
+/** 顺序就是大厅里的展示顺序：每类的第一个是大卡片 */
+export const GAMES: GameDef[] = [
+  traceLines,
+  tigerCage,
+  aimShoot,
+  ...fusionGames.slice(0, 2),
+  vergenceRange,
+  ...fusionGames.slice(2),
+  nearBalls,
+  hiddenE,
+  ringDepth,
+].map((g) => ({ ...g, best: BEST[g.id] }));
+
+export function findGame(id: string): GameDef | undefined {
+  return GAMES.find((g) => g.id === id);
+}
+
+export const GAME_NAMES: Record<string, string> = Object.fromEntries(GAMES.map((g) => [g.id, g.name]));

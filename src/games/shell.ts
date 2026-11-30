@@ -1,0 +1,446 @@
+import { Anaglyph, eyeColor } from "../core/anaglyph";
+import { fmtClock, fmtMinutes } from "../core/format";
+import { geometryOf, type Settings } from "../core/settings";
+import { recordSession } from "../core/storage";
+import { Rng } from "../core/rng";
+import { h, inputRange } from "../ui/dom";
+import { CATEGORY_NAMES, type Game, type GameDef, type GameWorld, type ResultRow } from "./types";
+
+export interface Hud {
+  score?: number;
+  level?: number | string;
+  info?: string;
+}
+
+export type Phase = "intro" | "playing" | "paused" | "result";
+
+export interface ShellOptions {
+  /** 处于训练流程中时的上下文：结算后可以直接进入下一项 */
+  plan?: { id: string; title: string; steps: string[]; index: number } | null;
+  planNames?: Record<string, string>;
+  /** 离开这个游戏；带上 to 则直接去下一个页面（比如流程里的下一项） */
+  onExit: (to?: string) => void;
+}
+
+const GAME_KEYS = [" ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+
+/**
+ * 一个游戏页面的外壳：画布、HUD、开始/暂停/结算浮层、输入。
+ * 游戏本身只管 update / render 和自己的规则。
+ */
+export class GameShell {
+  readonly eyes: Anaglyph;
+  readonly world: GameWorld;
+  private readonly def: GameDef;
+  private readonly opts: ShellOptions;
+  private readonly root: HTMLElement;
+  private readonly stage: HTMLElement;
+  private readonly overlay: HTMLElement;
+  private readonly countEl: HTMLElement;
+  private readonly toastEl: HTMLElement;
+  private readonly hudScore: HTMLElement;
+  private readonly hudLevel: HTMLElement;
+  private readonly hudInfo: HTMLElement;
+  private readonly hudTime: HTMLElement;
+  private readonly hintText: HTMLElement;
+  private readonly controlsEl: HTMLElement;
+  private readonly holdBtn: HTMLElement | null;
+  private readonly pauseBtn: HTMLElement;
+  private readonly fsBtn: HTMLElement;
+  private readonly observer: ResizeObserver;
+  private readonly cleanup: Array<() => void> = [];
+  private game: Game | null = null;
+  private phase: Phase = "intro";
+  private elapsed = 0;
+  private countdown = 0;
+  private raf = 0;
+  private timer = 0;
+  private last = 0;
+  private scoreValue = 0;
+  private held = false;
+  private toastTimer = 0;
+
+  constructor(def: GameDef, host: HTMLElement, settings: Settings, opts: ShellOptions) {
+    this.def = def;
+    this.opts = opts;
+    const canvas = h("canvas", { class: "game-canvas" });
+    this.eyes = new Anaglyph(canvas, 800, 500, {
+      left: eyeColor("left", settings),
+      right: eyeColor("right", settings),
+    });
+    this.countEl = h("div", { class: "countdown", "aria-live": "polite" });
+    this.toastEl = h("div", { class: "toast", "aria-live": "polite" });
+    this.overlay = h("div", { class: "overlay" });
+    this.stage = h("div", { class: "stage" }, canvas, this.overlay, this.countEl, this.toastEl);
+
+    this.hudScore = h("span", { class: "hud-score" }, "0");
+    this.hudLevel = h("span", { class: "hud-level" });
+    this.hudInfo = h("span", { class: "hud-info" });
+    this.hudTime = h("span", { class: "hud-time" }, fmtClock(def.seconds));
+    this.pauseBtn = h("button", { class: "icon-btn", type: "button", title: "暂停 (Esc)", "aria-label": "暂停" }, "Ⅱ");
+    this.fsBtn = h("button", { class: "icon-btn", type: "button", title: "全屏", "aria-label": "全屏" }, "⛶");
+    const header = h(
+      "header",
+      { class: "game-bar" },
+      h("a", { class: "back", href: "#/", "aria-label": "返回大厅" }, "←"),
+      h("div", { class: "game-title" }, h("b", null, def.name), h("span", null, CATEGORY_NAMES[def.category])),
+      h("div", { class: "hud" }, this.hudLevel, this.hudScore, this.hudInfo, this.hudTime),
+      h("div", { class: "game-actions" }, this.pauseBtn, this.fsBtn),
+    );
+
+    this.hintText = h("span", { class: "hint-text" }, def.controls);
+    this.controlsEl = h("div", { class: "hint-controls" });
+    this.holdBtn = def.hold ? h("button", { class: "hold-btn", type: "button" }, "按住") : null;
+    const footer = h("footer", { class: "hint-bar" }, this.hintText, this.controlsEl, this.holdBtn);
+    this.root = h("div", { class: "game" }, header, this.stage, footer);
+    host.append(this.root);
+
+    this.world = {
+      shell: this,
+      eyes: this.eyes,
+      w: 800,
+      h: 500,
+      rng: new Rng(),
+      settings,
+      geometry: geometryOf(settings),
+      options: {},
+    };
+
+    this.observer = new ResizeObserver(() => this.fit());
+    this.observer.observe(this.stage);
+
+    this.listen(canvas, "pointerdown", (e) => {
+      const p = e as PointerEvent;
+      try {
+        canvas.setPointerCapture(p.pointerId);
+      } catch {
+        // 指针已失效时不影响这次点击
+      }
+      this.dispatchPointer(p, "down");
+    });
+    this.listen(canvas, "pointermove", (e) => this.dispatchPointer(e as PointerEvent, "move"));
+    this.listen(window, "pointerup", (e) => this.dispatchPointer(e as PointerEvent, "up"));
+    this.listen(window, "keydown", (e) => this.onKeyDown(e as KeyboardEvent));
+    this.listen(window, "keyup", (e) => {
+      if ((e as KeyboardEvent).key === " " && this.def.hold) this.setHeld(false);
+    });
+    this.listen(document, "visibilitychange", () => {
+      if (document.hidden && this.phase === "playing" && this.countdown <= 0) this.pause();
+    });
+    this.listen(this.pauseBtn, "click", () => (this.phase === "paused" ? this.resume() : this.pause()));
+    this.listen(this.fsBtn, "click", () => this.toggleFullscreen());
+    this.listen(document, "fullscreenchange", () => {
+      const on = document.fullscreenElement === this.root;
+      this.fsBtn.textContent = on ? "⤢" : "⛶";
+      this.fsBtn.title = on ? "退出全屏" : "全屏";
+    });
+    const holdBtn = this.holdBtn;
+    if (holdBtn) {
+      // 按住 = "现在是单一清晰的"。触屏可以用一根手指一直按着，另一只手答题
+      this.listen(holdBtn, "pointerdown", (e) => {
+        const p = e as PointerEvent;
+        p.preventDefault();
+        // 捕获指针是为了手指移出按钮也不算松开；指针已经失效时捕获会抛错，不影响按住本身
+        try {
+          holdBtn.setPointerCapture(p.pointerId);
+        } catch {
+          // 忽略
+        }
+        this.setHeld(true);
+      });
+      const release = () => this.setHeld(false);
+      this.listen(holdBtn, "pointerup", release);
+      this.listen(holdBtn, "pointercancel", release);
+      this.listen(holdBtn, "lostpointercapture", release);
+    }
+
+    this.showIntro();
+    this.fit();
+  }
+
+  // ---------- 游戏可用的接口 ----------
+
+  get score(): number {
+    return this.scoreValue;
+  }
+
+  set score(v: number) {
+    this.scoreValue = v;
+    this.hudScore.textContent = String(Math.round(v));
+  }
+
+  get isHeld(): boolean {
+    return this.held;
+  }
+
+  /** 当前这个游戏是提前结束还是自然到时 */
+  get secondsPlayed(): number {
+    return this.elapsed;
+  }
+
+  setHud(hud: Hud): void {
+    if (hud.score !== undefined) this.score = hud.score;
+    if (hud.level !== undefined) this.hudLevel.textContent = String(hud.level);
+    if (hud.info !== undefined) this.hudInfo.textContent = hud.info;
+  }
+
+  setHint(text: string): void {
+    this.hintText.textContent = text;
+  }
+
+  /** 游戏把自己的滑块、按钮放这里 */
+  get controls(): HTMLElement {
+    return this.controlsEl;
+  }
+
+  toast(text: string, tone: "ok" | "bad" | "info" = "info"): void {
+    window.clearTimeout(this.toastTimer);
+    this.toastEl.textContent = text;
+    this.toastEl.className = `toast show ${tone}`;
+    this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove("show"), 1500);
+  }
+
+  /** 结束并进入结算。游戏可以提前调用 */
+  finish(): void {
+    if (this.phase === "result") return;
+    this.phase = "result";
+    this.setHeld(false);
+    const metrics = { ...(this.game?.metrics?.() ?? {}) };
+    const seconds = Math.round(this.elapsed);
+    const score = Math.round(this.scoreValue);
+    recordSession({ gameId: this.def.id, seconds, score, metrics });
+    this.showResult(metrics, seconds, score);
+  }
+
+  destroy(): void {
+    cancelAnimationFrame(this.raf);
+    window.clearTimeout(this.timer);
+    this.observer.disconnect();
+    for (const fn of this.cleanup) fn();
+    this.root.remove();
+  }
+
+  // ---------- 内部流程 ----------
+
+  private listen(target: EventTarget, type: string, fn: EventListener, options?: AddEventListenerOptions): void {
+    target.addEventListener(type, fn, options);
+    this.cleanup.push(() => target.removeEventListener(type, fn, options));
+  }
+
+  private showOverlay(content: HTMLElement | null): void {
+    this.overlay.replaceChildren(...(content ? [content] : []));
+    this.overlay.classList.toggle("show", !!content);
+  }
+
+  private showIntro(): void {
+    this.phase = "intro";
+    const { def } = this;
+    const options = def.options ?? [];
+    const plan = this.opts.plan;
+    const kicker = plan
+      ? `${plan.title} · 第 ${plan.index + 1} / ${plan.steps.length} 项 · ${CATEGORY_NAMES[def.category]}`
+      : `${CATEGORY_NAMES[def.category]} · 约 ${fmtMinutes(def.seconds)}`;
+    const sliders = options.map((o) => {
+      const value = h("output", null, o.format?.(o.def) ?? String(o.def));
+      const range = inputRange("range", { min: o.min, max: o.max, step: o.step, value: o.def });
+      const update = () => {
+        this.world.options[o.key] = Number(range.value);
+        value.textContent = o.format?.(Number(range.value)) ?? range.value;
+      };
+      range.addEventListener("input", update);
+      update();
+      return h("label", { class: "opt" }, h("span", null, o.label), range, value);
+    });
+    const card = h(
+      "div",
+      { class: "overlay-card" },
+      h("div", { class: "kicker" }, kicker),
+      h("h2", null, def.name),
+      h("ul", { class: "how" }, ...def.how.map((line) => h("li", null, line))),
+      def.tip ? h("p", { class: "tip" }, h("b", null, "外隐斜重点 "), def.tip) : null,
+      sliders.length ? h("div", { class: "opts" }, ...sliders) : null,
+      h(
+        "div",
+        { class: "actions" },
+        h("button", { class: "btn primary", type: "button", onclick: () => this.begin() }, "开始训练"),
+        h("button", { class: "btn", type: "button", onclick: () => this.opts.onExit() }, "返回大厅"),
+      ),
+    );
+    this.showOverlay(card);
+  }
+
+  private begin(): void {
+    this.game?.onHold?.(false);
+    // 先清掉上一局留下的控件，游戏在 create 里会把自己的滑块、按钮放进来
+    this.controlsEl.replaceChildren();
+    this.hintText.textContent = this.def.controls;
+    this.game = this.def.create(this.world);
+    this.elapsed = 0;
+    this.score = 0;
+    this.setHud({ level: "", info: "" });
+    this.hudTime.textContent = fmtClock(this.def.seconds);
+    this.countdown = 3;
+    this.phase = "playing";
+    this.showOverlay(null);
+    this.game.onResize?.(this.world.w, this.world.h);
+    this.game.render?.();
+    this.last = performance.now();
+    this.arm();
+  }
+
+  private loop = (now: number): void => {
+    this.arm();
+    // 钳在 [0, 50ms]：标签页切回来时不会一下跳一大步，时间戳异常也不会倒着走
+    const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000));
+    this.last = now;
+    const game = this.game;
+    if (this.phase !== "playing" || !game) return;
+    if (this.countdown > 0) {
+      this.countdown -= dt;
+      const n = Math.ceil(this.countdown);
+      this.countEl.textContent = String(n);
+      this.countEl.classList.toggle("show", n > 0);
+      game.render?.();
+      return;
+    }
+    this.elapsed += dt;
+    game.update?.(dt, this.elapsed);
+    game.render?.();
+    this.hudTime.textContent = fmtClock(this.def.seconds - this.elapsed);
+    if (this.elapsed >= this.def.seconds) this.finish();
+  };
+
+  /**
+   * 安排下一帧。正常情况下 requestAnimationFrame 先触发并重新安排，定时器被清掉；
+   * 个别内嵌浏览器不触发 requestAnimationFrame，这时由定时器兜底（约 30 帧/秒）。
+   */
+  private arm(): void {
+    cancelAnimationFrame(this.raf);
+    window.clearTimeout(this.timer);
+    this.raf = requestAnimationFrame(this.loop);
+    this.timer = window.setTimeout(() => this.loop(performance.now()), 34);
+  }
+
+  private pause(): void {
+    if (this.phase !== "playing") return;
+    this.phase = "paused";
+    this.setHeld(false);
+    this.countEl.classList.remove("show");
+    this.showOverlay(
+      h(
+        "div",
+        { class: "overlay-card" },
+        h("div", { class: "kicker" }, "已暂停"),
+        h("h2", null, "休息一下"),
+        h(
+          "div",
+          { class: "actions" },
+          h("button", { class: "btn primary", type: "button", onclick: () => this.resume() }, "继续"),
+          h("button", { class: "btn", type: "button", onclick: () => this.finish() }, "结束并结算"),
+        ),
+      ),
+    );
+  }
+
+  private resume(): void {
+    if (this.phase !== "paused") return;
+    this.phase = "playing";
+    this.showOverlay(null);
+    this.last = performance.now();
+  }
+
+  private showResult(metrics: Record<string, number>, seconds: number, score: number): void {
+    const rows: ResultRow[] = this.def.result?.(metrics) ?? [];
+    const next = this.nextStep();
+    const card = h(
+      "div",
+      { class: "overlay-card result" },
+      h("div", { class: "kicker" }, "训练完成"),
+      h("h2", { class: "score" }, String(score), h("small", null, "分")),
+      h("p", { class: "duration" }, `用时 ${fmtClock(seconds)}`),
+      rows.length
+        ? h(
+            "dl",
+            { class: "rows" },
+            ...rows.flatMap((r) => [
+              h("dt", null, r.label),
+              h("dd", null, r.value),
+              ...(r.note ? [h("p", { class: "note" }, r.note)] : []),
+            ]),
+          )
+        : null,
+      h(
+        "div",
+        { class: "actions" },
+        next
+          ? h("button", { class: "btn primary", type: "button", onclick: () => this.opts.onExit(`#/play/${next.id}?plan=${next.plan}&step=${next.step}`) },
+              `下一项：${next.name} →`)
+          : h("button", { class: "btn primary", type: "button", onclick: () => this.begin() }, "再来一次"),
+        h("button", { class: "btn", type: "button", onclick: () => next ? this.begin() : this.opts.onExit() }, next ? "再来一次" : "返回大厅"),
+        next ? h("button", { class: "btn", type: "button", onclick: () => this.opts.onExit() }, "返回大厅") : null,
+      ),
+    );
+    this.showOverlay(card);
+  }
+
+  private nextStep(): { id: string; name: string; plan: string; step: number } | null {
+    const p = this.opts.plan;
+    if (!p || p.index + 1 >= p.steps.length) return null;
+    const id = p.steps[p.index + 1];
+    return { id, name: this.opts.planNames?.[id] ?? id, plan: p.id, step: p.index + 1 };
+  }
+
+  // ---------- 输入 ----------
+
+  private dispatchPointer(e: PointerEvent, kind: "down" | "up" | "move"): void {
+    if (this.phase !== "playing" || this.countdown > 0 || !this.game?.onPointer) return;
+    const r = this.eyes.canvas.getBoundingClientRect();
+    this.game.onPointer(e.clientX - r.left, e.clientY - r.top, kind);
+  }
+
+  private onKeyDown(e: KeyboardEvent): void {
+    const target = e.target as HTMLElement | null;
+    // 焦点在滑块上时让方向键正常调节滑块
+    if (target && target.tagName === "INPUT") return;
+    if (this.phase === "result") return;
+    if (GAME_KEYS.includes(e.key)) e.preventDefault();
+    if (this.phase === "paused") {
+      if (e.key === " " || e.key === "Escape") this.resume();
+      return;
+    }
+    if (e.key === "Escape") return this.pause();
+    if (this.phase !== "playing" || this.countdown > 0) return;
+    if (e.key === " " && this.def.hold) return this.setHeld(true);
+    this.game?.onKey?.(e.key, e.repeat);
+  }
+
+  private setHeld(held: boolean): void {
+    if (held === this.held) return;
+    this.held = held;
+    this.holdBtn?.classList.toggle("active", held);
+    this.game?.onHold?.(held);
+  }
+
+  private async toggleFullscreen(): Promise<void> {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await this.root.requestFullscreen();
+    } catch {
+      // 浏览器拒绝全屏时忽略
+    }
+  }
+
+  // ---------- 尺寸 ----------
+
+  private fit(): void {
+    const w = Math.max(240, Math.floor(this.stage.clientWidth));
+    const hgt = Math.max(240, Math.floor(this.stage.clientHeight));
+    if (w === this.world.w && hgt === this.world.h) return;
+    this.world.w = w;
+    this.world.h = hgt;
+    this.eyes.resize(w, hgt);
+    this.eyes.clear();
+    this.game?.onResize?.(w, hgt);
+    this.game?.render?.();
+  }
+}
