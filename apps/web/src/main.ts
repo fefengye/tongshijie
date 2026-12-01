@@ -1,8 +1,12 @@
 import "./styles.css";
-import { onRoute, type Route } from "./core/router";
+import { boot, me, onAuthChange } from "./core/auth";
+import { navigate, onRoute, parseHash, type Route } from "./core/router";
+import { renderLogin, renderRegister, safeNext } from "./ui/authPages";
+import { renderAccount } from "./ui/accountPage";
 import { renderGame } from "./ui/gamePage";
 import { renderGuide } from "./ui/guidePage";
 import { renderHub } from "./ui/hub";
+import { renderOffline } from "./ui/offline";
 import { renderRecords } from "./ui/recordsPage";
 import { renderSettings } from "./ui/settingsPage";
 
@@ -11,17 +15,34 @@ const app: HTMLElement = document.getElementById("app") ?? (() => {
 })();
 
 let cleanup: (() => void) | null = null;
+let mountId = 0;
 
-function mount(render: (root: HTMLElement) => (() => void) | void): void {
+/**
+ * 换一页：先清掉上一页，再渲染新的。
+ * stale() 告诉异步的页面"用户已经去了别处"，避免把迟到的内容画到别的页面上。
+ */
+function mount(render: (root: HTMLElement, stale: () => boolean) => (() => void) | void): void {
   cleanup?.();
   cleanup = null;
   app.replaceChildren();
-  cleanup = render(app) ?? null;
+  const id = ++mountId;
+  cleanup = render(app, () => id !== mountId) ?? null;
   window.scrollTo(0, 0);
 }
 
+/** 不需要登录就能看的页面 */
+const PUBLIC = new Set(["login", "register"]);
+
 function route(r: Route): void {
   const [head, id] = r.segments;
+  const isPublic = PUBLIC.has(head);
+  // 没登录的一律先去登录，登录后回到原来要去的页面；已登录的访问登录页则直接回大厅或指定页面
+  if (!me() && !isPublic) return navigate(`#/login?next=${encodeURIComponent(r.path)}`);
+  if (me() && isPublic) return navigate(safeNext(r.query.get("next")));
+
+  if (head === "login") return mount((root) => renderLogin(root, r.query));
+  if (head === "register") return mount((root, stale) => void renderRegister(root, r.query, stale));
+  if (head === "account") return mount(renderAccount);
   if (head === "play" && id) return mount((root) => renderGame(root, id, r.query));
   if (head === "settings") return mount(renderSettings);
   if (head === "records") return mount(renderRecords);
@@ -29,4 +50,20 @@ function route(r: Route): void {
   return mount(renderHub);
 }
 
-onRoute(route);
+async function start(): Promise<void> {
+  try {
+    await boot();
+  } catch {
+    // 连不上服务器：显示重试页，而不是把人带到登录页
+    renderOffline(app, () => void start());
+    return;
+  }
+  onRoute(route);
+}
+
+// 登录失效时重新走一遍当前路由，守卫会把人带去登录页。登录成功由页面自己跳转，不在这里处理
+onAuthChange(() => {
+  if (!me()) route(parseHash(location.hash));
+});
+
+void start();

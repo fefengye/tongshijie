@@ -3,12 +3,17 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "scripts": {
-    "dev": "pnpm --filter @eye/web dev",
+    "dev": "pnpm -r --parallel --stream dev",
     "build": "pnpm -r build",
     "check": "pnpm -r check",
-    "preview": "pnpm --filter @eye/web preview",
     "test": "pnpm -r test",
-    "test:watch": "pnpm --filter @eye/web test:watch"
+    "test:watch": "pnpm -r --parallel --stream test:watch",
+    "start": "pnpm build && node apps/server/src/start.ts",
+    "invite": "pnpm --filter @eye/server invite --",
+    "reset-password": "pnpm --filter @eye/server reset-password --"
   }
 }

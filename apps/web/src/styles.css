@@ -1308,6 +1308,8 @@ input[type="range"].range::-moz-range-thumb {
 .field {
   display: grid;
   gap: 8px;
+  /* 并排的字段高度不同（有的带说明）时，输入框不被拉高 */
+  align-content: start;
 }
 
 .field-label {
@@ -1764,5 +1766,229 @@ input[type="range"].range::-moz-range-thumb {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ---------- 登录 / 表单 / 我的 ---------- */
+
+.auth-page {
+  display: grid;
+  place-items: start center;
+  padding-top: 48px;
+}
+
+.auth-card {
+  width: min(440px, 100%);
+  padding: 32px 32px 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.auth-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.auth-card .page-lede {
+  margin-bottom: 24px;
+}
+
+.auth-alt {
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.auth-alt a {
+  margin-left: 4px;
+  color: var(--cyan);
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.input::placeholder {
+  color: var(--faint);
+}
+
+.input:focus {
+  border-color: var(--cyan);
+}
+
+.input.invalid {
+  border-color: var(--bad);
+}
+
+.form-error {
+  min-height: 1.5em;
+  color: var(--bad);
+  font-size: 14px;
+}
+
+/* 紧跟在最后一个输入框后面的那条错误行：和它自带的错误行合并成一行的高度 */
+.form-error-top {
+  min-height: 0;
+  margin-top: -14px;
+}
+
+.notice {
+  min-height: 1.5em;
+  color: var(--ok);
+  font-size: 14px;
+}
+
+.notice.bad {
+  color: var(--bad);
+}
+
+/* 没有内容时提示行不占位置，表单间距才均匀 */
+.notice:empty {
+  display: none;
+}
+
+.btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.form-block {
+  display: grid;
+  gap: 14px;
+}
+
+.form-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* 三个密码框并排，窄屏时自动换行 */
+.form-row {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.form-row > .form-error-top,
+.form-row > .notice,
+.form-row > .form-actions {
+  grid-column: 1 / -1;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 输入框和按钮在同一行 */
+.inline-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.inline-form > .notice {
+  grid-column: 1 / -1;
+}
+
+/* 按钮和输入框对齐：标签一行的高度加上标签下的间距 */
+.inline-form > .btn {
+  margin-top: 33px;
+}
+
+.info-rows {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 20px;
+}
+
+.info-rows dt {
+  color: var(--muted);
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.action-text {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.link-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  transition: border-color 0.15s;
+}
+
+.link-card:hover {
+  border-color: var(--line-2);
+}
+
+.link-card b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.link-card small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.link-card .go {
+  flex: none;
+  color: var(--cyan);
+}
+
+@media (max-width: 660px) {
+  .auth-page {
+    padding-top: 24px;
+  }
+
+  .auth-card {
+    padding: 24px 20px;
+  }
+
+  .inline-form {
+    grid-template-columns: 1fr;
+  }
+
+  .inline-form > .btn {
+    margin-top: 0;
   }
 }

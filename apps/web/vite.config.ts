@@ -1,14 +1,11 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  // 相对路径引用资源，dist/ 放到任何目录（或直接双击打开）都能用
+  // 用相对路径引用资源，部署在域名根目录或子目录下都能用
   base: "./",
-  build: {
-    // 单个自包含的传统脚本：scripts/classic-script.mjs 会把 HTML 里的 module 标记去掉
-    modulePreload: false,
-    rollupOptions: {
-      output: { format: "iife" },
-    },
+  server: {
+    // 开发时页面由 Vite 提供，接口转给服务端（pnpm dev 会把两个都起来）
+    proxy: { "/api": { target: "http://127.0.0.1:3000" } },
   },
   test: {
     environment: "node",

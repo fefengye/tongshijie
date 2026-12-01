@@ -15,25 +15,7 @@ import { clearSessions } from "../core/storage";
 import { circle, star, text } from "../games/draw";
 import { h, inputRange } from "./dom";
 import { footer, header, makeAnaglyph } from "./layout";
-
-function segmented<T extends string>(
-  options: ReadonlyArray<readonly [T, string]>,
-  initial: T,
-  onPick: (v: T) => void,
-): HTMLElement {
-  const buttons = options.map(([v, label]) =>
-    h("button", { class: "seg", type: "button", role: "radio", onclick: () => onPick(v) }, label),
-  );
-  const set = (current: T) => {
-    buttons.forEach((b, i) => {
-      const on = options[i][0] === current;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-checked", String(on));
-    });
-  };
-  set(initial);
-  return h("div", { class: "segmented", role: "radiogroup" }, ...buttons);
-}
+import { field, section, segmented } from "./parts";
 
 /** 眼镜自检图：两个词分别只给一只眼看 */
 function drawCheck(eyes: Anaglyph): void {
@@ -53,19 +35,6 @@ function drawCheck(eyes: Anaglyph): void {
     ctx.fill();
   });
   p.flush();
-}
-
-function section(num: string, title: string, ...body: Array<Node | null | false | undefined>): HTMLElement {
-  return h(
-    "section",
-    { class: "settings-section" },
-    h("header", { class: "settings-head" }, h("span", { class: "cat-index" }, num), h("h2", null, title)),
-    ...body.filter((b): b is Node => !!b),
-  );
-}
-
-function field(label: string, control: HTMLElement, hint?: string): HTMLElement {
-  return h("div", { class: "field" }, h("label", null, h("span", { class: "field-label" }, label), control), hint ? h("p", { class: "field-hint" }, hint) : null);
 }
 
 export function renderSettings(root: HTMLElement): void {

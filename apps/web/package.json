@@ -5,15 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/classic-script.mjs",
+    "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
-    "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@eye/server": "workspace:*",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@eye/shared": "workspace:*",
+    "hono": "^4.13.23"
   }
 }

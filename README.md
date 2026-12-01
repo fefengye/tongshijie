@@ -8,18 +8,46 @@
 
 ## 开始用
 
-需要 Node 20 以上。
+需要 Node 24 以上、pnpm，以及一个 PostgreSQL 数据库（14 以上）。
 
-```bash
-pnpm install     # 或 npm install
-pnpm dev         # 打开终端里显示的地址（默认 http://localhost:5173）
+```sql
+-- 1. 在 PostgreSQL 里用超级用户建一个账号和两个库
+CREATE ROLE eye_exercise LOGIN PASSWORD '换一个密码';
+CREATE DATABASE eye_exercise OWNER eye_exercise;
+CREATE DATABASE eye_exercise_test OWNER eye_exercise;
 ```
 
-不想装环境：`pnpm build` 之后直接双击 `apps/web/dist/index.html` 就能用，构建产物是一个自包含的
-传统脚本，不需要服务器，也可以放到任意静态托管上。
+```bash
+# 2. 在仓库根目录新建 .env.local（不进 git），写两行连接串
+DATABASE_URL=postgres://eye_exercise:密码@127.0.0.1:5432/eye_exercise
+TEST_DATABASE_URL=postgres://eye_exercise:密码@127.0.0.1:5432/eye_exercise_test
 
-第一次用，先到「设置」完成三项准备（约 1 分钟）：确认红色镜片戴在哪只眼前、量一下观看距离、
+# 3. 安装并启动
+pnpm install
+pnpm dev        # 页面在 http://localhost:5173 ，接口在 3000 端口
+```
+
+首次使用要先注册账号。目前是邀请制，管理员先生成一个邀请码：
+
+```bash
+pnpm invite create [可用次数] [有效天数]   # 邀请码：ABCDE-FGHJK
+pnpm invite list                          # 查看全部邀请码和使用情况
+pnpm invite revoke <邀请码>                # 作废
+```
+
+打开页面，点「注册」，填邮箱、密码和邀请码。要改成开放注册，在 `.env.local` 里设
+`REGISTRATION_MODE=open` 后重启。
+
+忘记密码由管理员重置，重置后该账号的所有设备都要重新登录：
+
+```bash
+pnpm reset-password <邮箱>              # 生成一个临时密码并打印出来
+pnpm reset-password <邮箱> <新密码>      # 指定新密码
+```
+
+注册之后先到「设置」完成三项准备（约 1 分钟）：确认红色镜片戴在哪只眼前、量一下观看距离、
 用尺子校准屏幕尺寸。之后在大厅点「开始今日训练」，按「外隐斜日常流程」走一遍约 10 分钟。
+观看距离和尺子校准是跟设备走的，换一台电脑或平板要重新调。
 
 ## 游戏
 
@@ -39,23 +67,49 @@ pnpm dev         # 打开终端里显示的地址（默认 http://localhost:5173
 
 ## 开发
 
-Vite + TypeScript + Canvas，没有 UI 框架，也没有运行时依赖。
+pnpm 单仓，三个包：`apps/web`（Vite + TypeScript + Canvas 页面，没有 UI 框架）、`apps/server`
+（Node + Hono 接口 + PostgreSQL）、`packages/shared`（前后端共用的类型和校验规则）。
 
 ```bash
+pnpm dev          # 同时起页面（5173）和接口（3000），页面把 /api 转给接口
 pnpm run check    # 类型检查
-pnpm test         # 单元测试（换算、分眼颜色、随机点立体图、阶梯、存储）
-pnpm build        # 构建到 apps/web/dist/，并把脚本改成可直接双击打开的传统脚本
+pnpm test         # 单元测试和接口测试。需要本机 PostgreSQL 在运行，测试库名必须以 _test 结尾
+pnpm build        # 构建页面到 apps/web/dist/
+pnpm start        # 生产方式：一个进程同时托管页面和接口，默认 http://localhost:3000
 ```
+
+服务端源码由 Node 直接运行，不编译。改了表结构（`apps/server/src/db/schema.ts`）后运行
+`pnpm --filter @eye/server db:generate` 生成迁移，服务下次启动时自动应用。
 
 目录：
 
 ```
-apps/web/src/core/     与界面无关的核心：光学换算、分眼渲染、设置、记录、随机点立体图、阶梯
-apps/web/src/games/    游戏外壳（画布循环、浮层、输入）和各个游戏
-apps/web/src/ui/       大厅、设置、记录、指南四个页面
+apps/web/src/core/       与界面无关的核心：光学换算、分眼渲染、设置、记录、接口客户端、登录状态
+apps/web/src/games/      游戏外壳（画布循环、浮层、输入）和各个游戏
+apps/web/src/ui/         大厅、设置、训练记录、指南、登录、我的
+apps/server/src/         接口、认证、数据库表结构与迁移、命令行脚本
+packages/shared/src/     前后端共用的类型和表单校验
+docs/adr/                架构决策记录
+GLOSSARY.md              术语表
 ```
+
+### 配置
+
+环境变量，或写在仓库根目录的 `.env.local`（不进 git）：
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `DATABASE_URL` | 必填 | 正式库 |
+| `TEST_DATABASE_URL` | 跑测试时必填 | 测试库，名字必须以 `_test` 结尾 |
+| `PORT` / `HOST` | `3000` / `0.0.0.0` | 接口端口和监听地址。默认监听所有网卡：`pnpm start` 起的服务可以用 `http://你的IP:3000` 从局域网访问 |
+| `REGISTRATION_MODE` | `invite` | `invite` 凭邀请码注册，`open` 开放注册 |
+| `COOKIE_SECURE` | `false` | 走 HTTPS 时设为 `true` |
+| `SESSION_DAYS` | `30` | 登录有效期（天），访问时自动续期 |
 
 分眼颜色映射和视差正负号定义在 `apps/web/src/core/optics.ts` 与 `apps/web/src/core/anaglyph.ts`，
 符号写反会让用户朝相反方向训练，改动时必须同步更新单元测试。
 
-数据只保存在浏览器本地的 localStorage 里，不上传。
+## 数据
+
+账号、资料、眼镜设置和登录信息保存在服务器上的 PostgreSQL 里。训练记录目前还只保存在
+浏览器本地的 localStorage 里，后续会改为上传到账号下。

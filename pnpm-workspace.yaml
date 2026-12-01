@@ -1,3 +1,6 @@
 packages:
   - apps/*
   - packages/*
+# esbuild 的安装脚本只校验自己的二进制，Vite 和 drizzle-kit 运行时本来就会执行它
+allowBuilds:
+  esbuild: true
