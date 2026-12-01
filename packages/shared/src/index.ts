@@ -208,6 +208,13 @@ export interface ExportBundle {
   user: UserProfile;
   settings: GlassesSettings;
   sessions: SessionView[];
+  plans: PlanExport[];
+}
+
+/** 导出时每个计划带上它每天的完成情况和历次版本 */
+export interface PlanExport extends PlanView {
+  days: Array<{ date: string; roundsDone: number; stepsDone: number; target: number }>;
+  revisions: Array<{ fromDate: string; steps: PlanStep[]; perDay: number; weekdays: number[] }>;
 }
 
 // ---------- 计划 ----------

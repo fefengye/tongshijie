@@ -1,7 +1,7 @@
-import { and, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
-import type { ExportBundle, GameStat, SessionBatch, SessionInput, SessionPage, SessionQuery, SessionView, SeriesPoint, Stats } from "@eye/shared";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import type { ExportBundle, GameStat, PlanExport, SessionBatch, SessionInput, SessionPage, SessionQuery, SessionView, SeriesPoint, Stats } from "@eye/shared";
 import type { Db } from "../db/client.ts";
-import { trainingSessions, type TrainingSession, type User, type UserSettings } from "../db/schema.ts";
+import { planDays, planRevisions, plans, trainingSessions, type Plan, type TrainingSession, type User, type UserSettings } from "../db/schema.ts";
 import { ApiError } from "../http/errors.ts";
 import { toGlasses, toProfile } from "./account.ts";
 import { linkPlanSessions, recountPlanDay } from "./plans.ts";
@@ -202,6 +202,42 @@ export async function statsFor(db: Db, userId: string): Promise<Stats> {
   };
 }
 
+/** 这个人的全部计划：每个带上每天的完成情况和历次版本 */
+async function exportPlans(db: Db, userId: string): Promise<PlanExport[]> {
+  const rows = await db.select().from(plans).where(eq(plans.userId, userId)).orderBy(plans.seq);
+  if (!rows.length) return [];
+  const ids = rows.map((p) => p.id);
+  const days = await db.select().from(planDays).where(inArray(planDays.planId, ids));
+  const revisions = await db.select().from(planRevisions).where(inArray(planRevisions.planId, ids)).orderBy(planRevisions.fromDate, planRevisions.id);
+  return rows.map((p) => {
+    const mine = days.filter((d) => d.planId === p.id);
+    return {
+      ...toPlanExport(p),
+      roundsDone: mine.reduce((sum, d) => sum + d.roundsDone, 0),
+      days: mine.map((d) => ({ date: d.localDate, roundsDone: d.roundsDone, stepsDone: d.stepsDone, target: d.target })),
+      revisions: revisions.filter((r) => r.planId === p.id).map((r) => ({ fromDate: r.fromDate, steps: r.steps, perDay: r.perDay, weekdays: r.weekdays })),
+    };
+  });
+}
+
+/** 计划本身的信息，不含每天的完成情况（由调用方填上） */
+const toPlanExport = (p: Plan): Omit<PlanExport, "days" | "revisions"> => ({
+  id: p.id,
+  seq: p.seq,
+  name: p.name,
+  steps: p.steps,
+  perDay: p.perDay,
+  weekdays: p.weekdays,
+  totalTarget: p.totalTarget,
+  status: p.status,
+  startsOn: p.startsOn,
+  endsOn: p.endsOn,
+  endReason: p.endReason,
+  roundsDone: 0,
+  createdAt: p.createdAt.toISOString(),
+  updatedAt: p.updatedAt.toISOString(),
+});
+
 /** 导出这个人的全部数据 */
 export async function exportAll(db: Db, user: User, settings: UserSettings): Promise<ExportBundle> {
   const rows = await db
@@ -216,5 +252,6 @@ export async function exportAll(db: Db, user: User, settings: UserSettings): Pro
     user: toProfile(user),
     settings: toGlasses(settings),
     sessions: rows.map(toView),
+    plans: await exportPlans(db, user.id),
   };
 }

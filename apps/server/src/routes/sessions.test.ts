@@ -273,6 +273,17 @@ describe("导出", () => {
       user: { email: "export@example.com" },
       settings: { redEye: "right", filter: "red-cyan" },
       sessions: [{ gameId: "near-balls" }, { gameId: "hold-converge" }],
+      // 自带的默认计划也在导出里：四个步骤、一个版本、还没有完成记录
+      plans: [
+        {
+          seq: 1,
+          name: "外隐斜日常流程",
+          status: "active",
+          steps: [{ gameId: "trace-lines" }, { gameId: "hold-converge" }, { gameId: "vergence-range" }, { gameId: "near-balls" }],
+          days: [],
+          revisions: [{ perDay: 1, weekdays: [0, 1, 2, 3, 4, 5, 6] }],
+        },
+      ],
     });
   });
 });
