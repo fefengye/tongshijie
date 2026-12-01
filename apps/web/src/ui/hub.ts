@@ -15,6 +15,7 @@ import { CATEGORIES, CATEGORY_NAMES, type Category, type GameDef } from "../game
 import { h } from "./dom";
 import { footer, header, makeAnaglyph } from "./layout";
 import { act, note } from "./parts";
+import { mascot } from "./mascot";
 import { todayCall } from "./planBits";
 
 /** 普通卡片的缩略图是竖版（宽 152、高约 250），大卡片的是横幅大图（约 16:7） */
@@ -304,8 +305,13 @@ export function renderHub(root: HTMLElement): () => void {
     h(
       "div",
       { class: "hero-copy" },
-      h("p", { class: "eyebrow" }, "三级视功能 · 自助训练"),
-      h("h1", null, "两只眼睛，", h("br"), "一起看清楚。"),
+      // 顶部：吉祥物站在标题旁边
+      h(
+        "div",
+        { class: "hero-lead" },
+        mascot(124, "mascot-hero"),
+        h("div", null, h("p", { class: "eyebrow" }, "三级视功能 · 自助训练"), h("h1", null, "两只眼睛，", h("br"), "一起看清楚。")),
+      ),
       h("p", { class: "lede" }, "戴上红蓝眼镜，从同时视、双眼融合练到立体视，每天十来分钟。", settings.ready ? "" : "第一次用，先花一分钟完成「我的」里的本机设置。"),
       h(
         "div",

@@ -2554,3 +2554,67 @@ input[type="range"].range::-moz-range-thumb {
     grid-column: 2 / -1;
   }
 }
+
+/* ---------- 吉祥物 ---------- */
+
+.mascot {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* 登录、注册卡片：左边吉祥物，右边站名和标题 */
+.auth-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.auth-head .auth-brand {
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+/* 大厅顶部：吉祥物站在标题旁边，轻轻浮动（系统设置减少动效时不浮） */
+.hero-lead {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.mascot-hero {
+  animation: mascot-float 4.5s ease-in-out infinite;
+}
+
+@keyframes mascot-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-width: 660px) {
+  .auth-head {
+    gap: 14px;
+  }
+
+  .auth-head .mascot {
+    width: 68px;
+    height: 68px;
+  }
+
+  .hero-lead {
+    gap: 14px;
+  }
+
+  .mascot-hero {
+    width: 76px;
+    height: 76px;
+  }
+}

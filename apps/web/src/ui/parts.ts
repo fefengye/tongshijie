@@ -1,6 +1,7 @@
 import { fieldErrors, type FormSchema } from "@eye/shared";
 import { ApiError, messageOf } from "../core/api";
 import { h } from "./dom";
+import { mascot } from "./mascot";
 
 /** 一组互斥的按钮（单选）。initial 为 null 时一个都不选 */
 export function segmented<T>(options: ReadonlyArray<readonly [T, string]>, initial: T | null, onPick: (v: T) => void): HTMLElement {
@@ -168,7 +169,7 @@ export async function submitForm(btn: HTMLButtonElement, fields: Fields, status:
   }
 }
 
-/** 登录、注册这类居中显示的卡片 */
+/** 登录、注册这类居中显示的卡片：顶部左边是吉祥物，右边是站名和标题 */
 export function authCard(title: string, lede: string, ...body: Array<Node | null>): HTMLElement {
   return h(
     "div",
@@ -176,8 +177,17 @@ export function authCard(title: string, lede: string, ...body: Array<Node | null
     h(
       "div",
       { class: "auth-card" },
-      h("div", { class: "auth-brand" }, h("span", { class: "brand-mark", "aria-hidden": "true" }), h("b", null, "眼睛练习")),
-      h("h1", { class: "auth-title" }, title),
+      h(
+        "div",
+        { class: "auth-head" },
+        mascot(96, "mascot-auth"),
+        h(
+          "div",
+          null,
+          h("div", { class: "auth-brand" }, h("span", { class: "brand-mark", "aria-hidden": "true" }), h("b", null, "眼睛练习")),
+          h("h1", { class: "auth-title" }, title),
+        ),
+      ),
       h("p", { class: "page-lede" }, lede),
       ...body,
     ),
