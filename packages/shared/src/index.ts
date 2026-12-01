@@ -95,3 +95,117 @@ export function fieldErrors(error: { issues: ReadonlyArray<{ path: ReadonlyArray
   }
   return out;
 }
+
+// ---------- 训练记录 ----------
+
+const KEY_NAME = z.string().min(1).max(40);
+const GAME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/** 一场训练上报的内容。id 由客户端生成，断网补传时靠它去重 */
+export const sessionInputSchema = z.object({
+  id: z.uuid("记录 ID 格式不对"),
+  gameId: z.string().regex(GAME_ID, "游戏 ID 格式不对"),
+  /** 结束时间，epoch 毫秒 */
+  endedAt: z.number().int("结束时间不对").positive(),
+  /** 用户设备上的日历日，YYYY-MM-DD。计划和日历都按它归天 */
+  localDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式不对"),
+  seconds: z.number().int().min(0).max(3 * 3600),
+  score: z.number().int().min(-1_000_000).max(1_000_000),
+  /** 各游戏自己的指标，如 peak、bo、threshold */
+  metrics: z
+    .record(KEY_NAME, z.number())
+    .refine((m) => Object.keys(m).length <= 40, "指标太多"),
+  /** 当时选的参数，如集合负荷 */
+  options: z.record(KEY_NAME, z.number()).optional(),
+  /** 用户是否点了"结束并结算" */
+  early: z.boolean().optional(),
+  planId: z.uuid().nullable().optional(),
+  planStep: z.int().min(0).nullable().optional(),
+  /** 当时的眼镜和距离设置 */
+  settingsSnapshot: z
+    .record(KEY_NAME, z.union([z.number(), z.string().max(60), z.boolean()]))
+    .nullable().optional(),
+  appVersion: z.string().max(30).optional(),
+});
+
+export type SessionInput = z.output<typeof sessionInputSchema>;
+
+/** 一次上报。imported 表示这批是从浏览器本地导入的旧记录 */
+export const sessionBatchSchema = z.object({
+  sessions: z.array(sessionInputSchema).min(1, "没有要保存的记录").max(200, "一次最多上报 200 条"),
+  imported: z.boolean().optional(),
+});
+
+export type SessionBatch = z.output<typeof sessionBatchSchema>;
+
+export const sessionQuerySchema = z.object({
+  game: z.string().regex(GAME_ID).optional(),
+  /** plan = 计划内；free = 自由练习 */
+  kind: z.enum(["all", "plan", "free"]).default("all"),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  /** 上一页最后一条的位置：结束时间（毫秒）加点号加 id */
+  cursor: z.string().max(80).optional(),
+});
+
+export type SessionQuery = z.output<typeof sessionQuerySchema>;
+
+export const seriesQuerySchema = z.object({
+  game: z.string().regex(GAME_ID),
+  metric: z.string().min(1).max(40),
+});
+
+/** 服务器返回的一条训练记录。时间都是 ISO 字符串 */
+export interface SessionView {
+  id: string;
+  gameId: string;
+  endedAt: string;
+  localDate: string;
+  seconds: number;
+  score: number;
+  metrics: Record<string, number>;
+  options: Record<string, number>;
+  early: boolean;
+  planId: string | null;
+  planStep: number | null;
+  imported: boolean;
+}
+
+export interface SessionPage {
+  sessions: SessionView[];
+  /** 还有更多时给出下一页的位置 */
+  next: string | null;
+}
+
+/** 某个游戏的最近一场，和它各个指标历史上的最大值、最小值。最小值不算 0，没有正数时为 null */
+export interface GameStat {
+  last: { endedAt: string; metrics: Record<string, number> } | null;
+  best: Record<string, { max: number; min: number | null }>;
+}
+
+/** 大厅和游戏起点要用的汇总 */
+export interface Stats {
+  count: number;
+  /** 累计训练秒数 */
+  seconds: number;
+  /** 有训练的日历日，升序 */
+  days: string[];
+  /** 最近 60 天里每个日历日练了几场、多久 */
+  perDay: Record<string, { count: number; seconds: number }>;
+  byGame: Record<string, GameStat>;
+}
+
+export interface SeriesPoint {
+  /** epoch 毫秒 */
+  at: number;
+  value: number;
+}
+
+/** 导出文件的 内容 */
+export interface ExportBundle {
+  exportedAt: string;
+  format: "eye-exercise-export";
+  version: 1;
+  user: UserProfile;
+  settings: GlassesSettings;
+  sessions: SessionView[];
+}

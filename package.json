@@ -13,6 +13,7 @@
     "test": "pnpm -r test",
     "test:watch": "pnpm -r --parallel --stream test:watch",
     "start": "pnpm build && node apps/server/src/start.ts",
+    "backup": "pnpm --filter @eye/server backup --",
     "invite": "pnpm --filter @eye/server invite --",
     "reset-password": "pnpm --filter @eye/server reset-password --"
   }

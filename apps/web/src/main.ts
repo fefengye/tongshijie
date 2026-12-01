@@ -1,5 +1,6 @@
 import "./styles.css";
-import { boot, me, onAuthChange } from "./core/auth";
+import { afterSignIn, boot, me, onAuthChange } from "./core/auth";
+import { flushOutbox } from "./core/recorder";
 import { navigate, onRoute, parseHash, type Route } from "./core/router";
 import { renderLogin, renderRegister, safeNext } from "./ui/authPages";
 import { renderAccount } from "./ui/accountPage";
@@ -8,7 +9,6 @@ import { renderGuide } from "./ui/guidePage";
 import { renderHub } from "./ui/hub";
 import { renderOffline } from "./ui/offline";
 import { renderRecords } from "./ui/recordsPage";
-import { renderSettings } from "./ui/settingsPage";
 
 const app: HTMLElement = document.getElementById("app") ?? (() => {
   throw new Error("找不到 #app");
@@ -42,17 +42,19 @@ function route(r: Route): void {
 
   if (head === "login") return mount((root) => renderLogin(root, r.query));
   if (head === "register") return mount((root, stale) => void renderRegister(root, r.query, stale));
-  if (head === "account") return mount(renderAccount);
+  if (head === "account") return mount((root) => renderAccount(root, r.query));
   if (head === "play" && id) return mount((root) => renderGame(root, id, r.query));
-  if (head === "settings") return mount(renderSettings);
-  if (head === "records") return mount(renderRecords);
+  if (head === "records") return mount((root, stale) => renderRecords(root, stale));
   if (head === "guide") return mount(renderGuide);
+  // 设置已经并入「我的」。旧书签和链接转到那里的本机设置一节
+  if (head === "settings") return navigate("#/account?go=device");
   return mount(renderHub);
 }
 
 async function start(): Promise<void> {
   try {
     await boot();
+    await afterSignIn();
   } catch {
     // 连不上服务器：显示重试页，而不是把人带到登录页
     renderOffline(app, () => void start());
@@ -64,6 +66,12 @@ async function start(): Promise<void> {
 // 登录失效时重新走一遍当前路由，守卫会把人带去登录页。登录成功由页面自己跳转，不在这里处理
 onAuthChange(() => {
   if (!me()) route(parseHash(location.hash));
+});
+
+// 断网时留在本机的训练记录，联网后补传
+window.addEventListener("online", () => {
+  const userId = me()?.user.id;
+  if (userId) void flushOutbox(userId);
 });
 
 void start();

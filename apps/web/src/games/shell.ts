@@ -1,7 +1,8 @@
 import { Anaglyph, eyeColor } from "../core/anaglyph";
+import { me } from "../core/auth";
 import { fmtClock, fmtMinutes } from "../core/format";
+import { recordSession } from "../core/recorder";
 import { geometryOf, type Settings } from "../core/settings";
-import { recordSession } from "../core/storage";
 import { Rng } from "../core/rng";
 import { h, inputRange } from "../ui/dom";
 import { CATEGORY_NAMES, type Game, type GameDef, type GameWorld, type ResultRow } from "./types";
@@ -200,16 +201,21 @@ export class GameShell {
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove("show"), 1500);
   }
 
-  /** 结束并进入结算。游戏可以提前调用 */
-  finish(): void {
+  /**
+   * 结束并进入结算。游戏可以提前调用（算自然结束）。
+   * 用户在暂停菜单里点"结束并结算"时 early 为 true：这一场会记下"提前结束"。
+   */
+  finish(early = false): void {
     if (this.phase === "result") return;
     this.phase = "result";
     this.setHeld(false);
     const metrics = { ...(this.game?.metrics?.() ?? {}) };
     const seconds = Math.round(this.elapsed);
     const score = Math.round(this.scoreValue);
-    recordSession({ gameId: this.def.id, seconds, score, metrics });
-    this.showResult(metrics, seconds, score);
+    // 没登录时不会有游戏页面，这里只是保险
+    const m = me();
+    const recorded = m ? recordSession({ gameId: this.def.id, seconds, score, metrics, options: { ...this.world.options }, early }, m.user.id) : null;
+    this.showResult(metrics, seconds, score, recorded?.uploaded ?? null);
   }
 
   destroy(): void {
@@ -336,7 +342,7 @@ export class GameShell {
           "div",
           { class: "actions" },
           h("button", { class: "btn primary", type: "button", onclick: () => this.resume() }, "继续"),
-          h("button", { class: "btn", type: "button", onclick: () => this.finish() }, "结束并结算"),
+          h("button", { class: "btn", type: "button", onclick: () => this.finish(true) }, "结束并结算"),
         ),
       ),
     );
@@ -349,15 +355,22 @@ export class GameShell {
     this.last = performance.now();
   }
 
-  private showResult(metrics: Record<string, number>, seconds: number, score: number): void {
+  private showResult(metrics: Record<string, number>, seconds: number, score: number, uploaded: Promise<boolean> | null): void {
     const rows: ResultRow[] = this.def.result?.(metrics) ?? [];
     const next = this.nextStep();
+    // 成绩上传的结果：成功、或者暂时留在本机等联网
+    const sync = h("p", { class: "sync-line" }, uploaded ? "正在保存成绩…" : "");
+    uploaded?.then((ok) => {
+      sync.textContent = ok ? "成绩已保存到账号" : "暂时连不上服务器，成绩已保存在本机，联网后自动上传";
+      sync.classList.toggle("bad", !ok);
+    });
     const card = h(
       "div",
       { class: "overlay-card result" },
       h("div", { class: "kicker" }, "训练完成"),
       h("h2", { class: "score" }, String(score), h("small", null, "分")),
       h("p", { class: "duration" }, `用时 ${fmtClock(seconds)}`),
+      sync,
       rows.length
         ? h(
             "dl",

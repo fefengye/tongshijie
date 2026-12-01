@@ -1872,6 +1872,60 @@ input[type="range"].range::-moz-range-thumb {
   display: none;
 }
 
+/* 大厅顶部、我的页顶部的提示条 */
+.notices {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.notice-banner {
+  padding: 12px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.notice-banner.ok {
+  border-color: rgba(127, 216, 164, 0.35);
+  color: var(--ok);
+}
+
+.notice-banner.bad {
+  border-color: rgba(255, 113, 104, 0.35);
+  color: var(--bad);
+}
+
+.notice-banner.action {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 16px;
+  color: var(--text);
+}
+
+.notice-banner.action > .notice {
+  grid-column: 1 / -1;
+}
+
+.notice-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* 结算页里"成绩有没有传上去"的那一行 */
+.sync-line {
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.sync-line.bad {
+  color: var(--bad);
+}
+
 .btn:disabled {
   cursor: progress;
   opacity: 0.7;
@@ -1990,5 +2044,123 @@ input[type="range"].range::-moz-range-thumb {
 
   .inline-form > .btn {
     margin-top: 0;
+  }
+}
+
+/* ---------- 训练记录：每日训练格、筛选、标注 ---------- */
+
+.day-strip {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.day-cell {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.day-cell.l1 {
+  background: rgba(63, 216, 238, 0.3);
+}
+
+.day-cell.l2 {
+  background: rgba(63, 216, 238, 0.6);
+}
+
+.day-cell.l3 {
+  background: var(--cyan);
+}
+
+.day-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.day-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.day-legend-item .day-cell {
+  width: 10px;
+}
+
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.list-head h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.list-head h2 small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.select {
+  width: auto;
+  padding: 7px 32px 7px 12px;
+  cursor: pointer;
+}
+
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.tag {
+  padding: 1px 7px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tag.plan {
+  border-color: rgba(63, 216, 238, 0.35);
+  color: var(--cyan);
+}
+
+.tag.warn {
+  border-color: rgba(255, 180, 90, 0.4);
+  color: #ffb45a;
+}
+
+@media (max-width: 660px) {
+  .day-strip {
+    gap: 3px;
+  }
+
+  .list-head {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

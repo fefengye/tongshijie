@@ -1,6 +1,8 @@
+import { me } from "../core/auth";
 import { type DrawFn, type Painter } from "../core/anaglyph";
 import { demandToPx, eyeOffsets, type EyeOffsets } from "../core/optics";
-import { loadSessions } from "../core/storage";
+import { unsentOf } from "../core/recorder";
+import { previous as lastValue, stats } from "../core/stats";
 import type { GameWorld } from "./types";
 
 /** "集合负荷"换算成像素 */
@@ -21,6 +23,6 @@ export function binocular(p: Painter, o: EyeOffsets, fn: DrawFn): void {
 
 /** 上次这个指标的值（没有则 null），用来给下一次训练定起点 */
 export function previous(gameId: string, metric: string): number | null {
-  const v = loadSessions().findLast((s) => s.gameId === gameId)?.metrics[metric];
-  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+  const userId = me()?.user.id ?? "";
+  return lastValue(stats(), gameId, metric, unsentOf(userId));
 }

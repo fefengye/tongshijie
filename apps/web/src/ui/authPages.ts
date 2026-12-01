@@ -1,5 +1,5 @@
 import { loginSchema, registerSchema } from "@eye/shared";
-import { authOptions, login, register } from "../core/auth";
+import { afterSignIn, authOptions, login, register } from "../core/auth";
 import { navigate } from "../core/router";
 import { h } from "./dom";
 import { footer } from "./layout";
@@ -31,6 +31,7 @@ export function renderLogin(root: HTMLElement, query: URLSearchParams): void {
         if (input) {
           void submitForm(btn, fields, status, async () => {
             await login(input);
+            await afterSignIn();
             navigate(next);
           });
         }
@@ -94,6 +95,7 @@ export async function renderRegister(root: HTMLElement, query: URLSearchParams, 
         }
         void submitForm(btn, fields, status, async () => {
           await register(input);
+          await afterSignIn();
           navigate(safeNext(nextParam));
         });
       },

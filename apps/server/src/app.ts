@@ -3,6 +3,7 @@ import { errorBody, onError } from "./http/errors.ts";
 import { baseHeaders, csrf, type AppEnv, type Deps } from "./http/guard.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { meRoutes } from "./routes/me.ts";
+import { sessionsRoutes } from "./routes/sessions.ts";
 
 /**
  * 整个 /api。
@@ -16,6 +17,8 @@ export function createApp(deps: Deps) {
     // 不需要登录的接口要放在 /api 那组（带登录检查）之前
     .get("/api/health", (c) => c.json({ ok: true }))
     .route("/api/auth", authRoutes(deps))
+    // 带具体路径的接口要排在 /api 那组之前：那组对没匹配上的路径会直接回 404
+    .route("/api", sessionsRoutes(deps))
     .route("/api", meRoutes(deps))
     .notFound((c) => c.json(errorBody("not_found", "没有这个接口"), 404))
     .onError(onError);

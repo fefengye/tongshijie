@@ -1,14 +1,20 @@
-import { eyeOffsets } from "../core/optics";
+import { me } from "../core/auth";
+import { flash, takeFlash } from "../core/flash";
 import { fmtAmount, fmtArcsec, fmtMinutes } from "../core/format";
+import { importAskedKey, importLegacy, legacyImportable } from "../core/legacyImport";
+import { eyeOffsets } from "../core/optics";
+import { pendingCount, rejectedCount } from "../core/recorder";
 import { Rng } from "../core/rng";
+import { navigate } from "../core/router";
 import { loadSettings, type Settings } from "../core/settings";
-import { bestMetric, dayKey, loadSessions, minutesOn, streak, type Session } from "../core/storage";
-import { GAME_NAMES, GAMES } from "../games/registry";
+import { lastRange, loadStats, minutesOfLastDays, now, streakOf, stats } from "../core/stats";
 import { findPlan } from "../games/plan";
+import { GAME_NAMES, GAMES } from "../games/registry";
 import { cage, tiger } from "../games/draw";
 import { CATEGORIES, CATEGORY_NAMES, type Category, type GameDef } from "../games/types";
 import { h } from "./dom";
 import { footer, header, makeAnaglyph } from "./layout";
+import { act, note } from "./parts";
 
 /** 普通卡片的缩略图是竖版（宽 152、高约 250），大卡片的是横幅大图（约 16:7） */
 const THUMB = { w: 190, h: 250 };
@@ -21,12 +27,12 @@ function seedOf(id: string): number {
   return s;
 }
 
-function card(def: GameDef, featured: boolean, sessions: Session[]): HTMLElement {
+function card(def: GameDef, featured: boolean): HTMLElement {
   const size = featured ? FEATURE : THUMB;
   // 用 2 倍分辨率出图，再由 CSS 缩进去，线条和文字更干净
   const eyes = makeAnaglyph("thumb-canvas", size.w, size.h, loadSettings(), 2);
   def.preview(eyes, size.w, size.h, new Rng(seedOf(def.id)));
-  const best = def.best ? bestMetric(sessions, def.id, def.best.key, def.best.dir) : null;
+  const best = def.best ? now.bestOf(def.id, def.best.key, def.best.dir) : null;
   const search = `${def.name} ${def.en} ${def.blurb}`.toLowerCase();
   return h(
     "article",
@@ -101,19 +107,17 @@ function heroDemo(settings: Settings): { canvas: HTMLCanvasElement; stop: () => 
   return { canvas: eyes.canvas, stop: () => cancelAnimationFrame(raf) };
 }
 
-function todayCard(sessions: Session[], planId: string): HTMLElement {
-  const plan = findPlan(planId);
-  const today = minutesOn(sessions, dayKey());
-  const doneToday = (id: string) => sessions.some((s) => s.gameId === id && dayKey(s.at) === dayKey());
-  const range = sessions.findLast((s) => s.gameId === "vergence-range");
-  const stereo = sessions
-    .filter((s) => STEREO_GAMES.includes(s.gameId) && (s.metrics.threshold ?? 0) > 0)
-    .map((s) => s.metrics.threshold);
-  const rangeText = range ? `散开 ${fmtAmount(range.metrics.bi ?? 0, 0)} ～ 集合 ${fmtAmount(range.metrics.bo ?? 0, 0)}` : "还没测过";
-  const stereoText = stereo.length ? `${fmtArcsec(Math.min(...stereo))}` : "还没测过";
+/** 今天练了多少、连续几天，以及内置流程里各项今天做没做过 */
+function todayCard(): HTMLElement {
+  const plan = findPlan("exo");
+  const today = minutesOfLastDays(stats(), 1);
+  const range = lastRange(stats());
+  const stereo = now.bestStereo(STEREO_GAMES);
+  const rangeText = range ? `散开 ${fmtAmount(range.bi, 0)} ～ 集合 ${fmtAmount(range.bo, 0)}` : "还没测过";
+  const stereoText = stereo !== null ? `${fmtArcsec(stereo)}` : "还没测过";
   const steps = plan ? plan.steps : [];
   const total = steps.reduce((sum, id) => sum + (GAMES.find((g) => g.id === id)?.seconds ?? 0), 0);
-  const firstPending = steps.findIndex((id) => !doneToday(id));
+  const firstPending = steps.findIndex((id) => !now.playedOn(id));
   const resume = firstPending < 0 ? 0 : firstPending;
 
   return h(
@@ -122,8 +126,8 @@ function todayCard(sessions: Session[], planId: string): HTMLElement {
     h(
       "div",
       { class: "today-top" },
-      h("div", null, h("span", { class: "eyebrow" }, "今天已练"), h("div", { class: "big-num" }, String(Math.floor(today)), h("small", null, "分钟"))),
-      h("div", { class: "streak" }, h("b", null, String(streak(sessions))), h("span", null, "天连续")),
+      h("div", null, h("span", { class: "eyebrow" }, "今天已练"), h("div", { class: "big-num" }, String(today), h("small", null, "分钟"))),
+      h("div", { class: "streak" }, h("b", null, String(streakOf(stats()))), h("span", null, "天连续")),
     ),
     plan
       ? h(
@@ -137,13 +141,14 @@ function todayCard(sessions: Session[], planId: string): HTMLElement {
             ...steps.map((id, i) => {
               const g = GAMES.find((x) => x.id === id);
               if (!g) return null;
+              const done = now.playedOn(id);
               return h(
                 "li",
-                { class: doneToday(id) ? "done" : "" },
+                { class: done ? "done" : "" },
                 h(
                   "a",
                   { href: `#/play/${id}?plan=${plan.id}&step=${i}` },
-                  h("i", null, doneToday(id) ? "✓" : String(i + 1)),
+                  h("i", null, done ? "✓" : String(i + 1)),
                   h("span", { class: "plan-name" }, g.name),
                   h("span", { class: "plan-cat" }, CATEGORY_NAMES[g.category]),
                   h("span", { class: "plan-min" }, fmtMinutes(g.seconds)),
@@ -167,9 +172,66 @@ function todayCard(sessions: Session[], planId: string): HTMLElement {
   );
 }
 
+/** 大厅顶部的提示：上一页留下的一句话、还没上传的记录、旧版本记录的导入 */
+function notices(): HTMLElement | null {
+  const items: Array<Node | null> = [];
+  const message = takeFlash();
+  if (message) items.push(h("p", { class: "notice-banner ok" }, message));
+
+  const user = me()?.user;
+  if (user) {
+    const waiting = pendingCount(user.id);
+    if (waiting) items.push(h("p", { class: "notice-banner" }, `有 ${waiting} 场成绩还没上传到账号，联网后自动上传。`));
+    const rejected = rejectedCount();
+    if (rejected) items.push(h("p", { class: "notice-banner bad" }, `有 ${rejected} 条记录服务器无法接收，已保留在本机。`));
+
+    const importable = legacyImportable();
+    if (importable.length && !localStorage.getItem(importAskedKey(user.id))) {
+      const status = note();
+      const accept = h(
+        "button",
+        {
+          class: "btn small",
+          type: "button",
+          onclick: () =>
+            void act(accept, status, {}, async () => {
+              const n = await importLegacy();
+              // 导入的记录不在刚才的汇总里，重取一次大厅的数字才是新的
+              await loadStats();
+              flash(`已把 ${n} 条旧记录导入账号`);
+              navigate("#/");
+            }),
+        },
+        "导入",
+      );
+      const decline = h(
+        "button",
+        {
+          class: "btn small",
+          type: "button",
+          onclick: () => {
+            localStorage.setItem(importAskedKey(user.id), "1");
+            navigate("#/");
+          },
+        },
+        "不用了",
+      );
+      items.push(
+        h(
+          "div",
+          { class: "notice-banner action" },
+          h("p", null, `这台设备上还有旧版本存在本机的 ${importable.length} 条训练记录。要导入到当前账号吗？`),
+          h("div", { class: "notice-actions" }, accept, decline),
+          status.el,
+        ),
+      );
+    }
+  }
+  return items.length ? h("div", { class: "notices" }, ...items) : null;
+}
+
 export function renderHub(root: HTMLElement): () => void {
   const settings = loadSettings();
-  const sessions = loadSessions();
   const demo = heroDemo(settings);
 
   const search = h("input", { class: "search", type: "search", placeholder: "找游戏：名称或玩法", "aria-label": "搜索游戏" });
@@ -222,7 +284,7 @@ export function renderHub(root: HTMLElement): () => void {
         h("span", { class: "cat-index" }, String(i + 1).padStart(2, "0")),
         h("div", null, h("h2", null, c.name, h("small", null, c.en)), h("p", null, c.line)),
       ),
-      h("div", { class: "grid" }, ...GAMES.filter((g) => g.category === c.id).map((g, n) => card(g, n === 0, sessions))),
+      h("div", { class: "grid" }, ...GAMES.filter((g) => g.category === c.id).map((g, n) => card(g, n === 0))),
     ),
   );
 
@@ -234,20 +296,20 @@ export function renderHub(root: HTMLElement): () => void {
       { class: "hero-copy" },
       h("p", { class: "eyebrow" }, "三级视功能 · 自助训练"),
       h("h1", null, "两只眼睛，", h("br"), "一起看清楚。"),
-      h("p", { class: "lede" }, "戴上红蓝眼镜，从同时视、双眼融合练到立体视，每天十来分钟。", settings.ready ? "" : "第一次用，先花一分钟完成设置里的三项准备。"),
+      h("p", { class: "lede" }, "戴上红蓝眼镜，从同时视、双眼融合练到立体视，每天十来分钟。", settings.ready ? "" : "第一次用，先花一分钟完成「我的」里的本机设置。"),
       h(
         "div",
         { class: "hero-actions" },
         h("a", { class: "btn primary lg", href: "#/play/trace-lines?plan=exo&step=0" }, "开始今日训练"),
-        h("a", { class: "btn lg", href: settings.ready ? "#/guide" : "#/settings" }, settings.ready ? "怎么练" : "先去准备"),
+        h("a", { class: "btn lg", href: settings.ready ? "#/guide" : "#/account?go=device" }, settings.ready ? "怎么练" : "先去准备"),
       ),
       h("div", { class: "hero-demo" }, demo.canvas, h("span", { class: "demo-cap" }, "戴上眼镜看：老虎会在笼子里外移动")),
     ),
-    todayCard(sessions, "exo"),
+    todayCard(),
   );
 
   root.append(
-    h("div", { class: "page" }, header(""), hero, filterBar, h("main", { class: "games" }, ...sections, h("p", { class: "empty" }, "没有匹配的游戏，换个关键词试试。")), footer()),
+    h("div", { class: "page" }, header(""), notices(), hero, filterBar, h("main", { class: "games" }, ...sections, h("p", { class: "empty" }, "没有匹配的游戏，换个关键词试试。")), footer()),
   );
   document.title = "眼睛练习 · 三级视训练";
   return demo.stop;

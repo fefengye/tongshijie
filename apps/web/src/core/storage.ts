@@ -1,5 +1,8 @@
-export interface Session {
-  id: string;
+/**
+ * 旧版本把训练记录存在浏览器本地。现在记录上传到账号下，
+ * 这里只留下一次性导入要用的读取，以及按本地日历算日期的小工具。
+ */
+export interface LegacySession {
   gameId: string;
   /** 结束时间，epoch 毫秒 */
   at: number;
@@ -8,110 +11,50 @@ export interface Session {
   metrics: Record<string, number>;
 }
 
-const KEY = "eye-exercise/sessions/v1";
-const MAX_SESSIONS = 2000;
+export const LEGACY_SESSIONS_KEY = "eye-exercise/sessions/v1";
 
 type Readable = Pick<Storage, "getItem">;
-type Writable = Pick<Storage, "setItem">;
+type Removable = Pick<Storage, "removeItem">;
 
-function sanitize(raw: unknown): Session[] {
+function sanitize(raw: unknown): LegacySession[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter(
-    (s): s is Session =>
+    (s): s is LegacySession =>
       !!s &&
       typeof s === "object" &&
-      typeof (s as Session).gameId === "string" &&
-      typeof (s as Session).at === "number",
+      typeof (s as LegacySession).gameId === "string" &&
+      typeof (s as LegacySession).at === "number",
   );
 }
 
-export function loadSessions(storage: Readable = localStorage): Session[] {
+/** 读出旧版本留在本机的训练记录，坏数据会被丢掉 */
+export function loadLegacySessions(storage: Readable = localStorage): LegacySession[] {
   try {
-    const text = storage.getItem(KEY);
+    const text = storage.getItem(LEGACY_SESSIONS_KEY);
     return sanitize(text ? JSON.parse(text) : []);
   } catch {
     return [];
   }
 }
 
-export function recordSession(
-  s: Omit<Session, "id" | "at">,
-  storage: Writable = localStorage,
-): Session {
-  const session: Session = { ...s, id: Math.random().toString(36).slice(2), at: Date.now() };
+export function clearLegacySessions(storage: Removable = localStorage): void {
   try {
-    const all = loadSessions(storage as Storage);
-    all.push(session);
-    storage.setItem(KEY, JSON.stringify(all.slice(-MAX_SESSIONS)));
-  } catch {
-    // 存储不可用时这次成绩不落盘，但不影响训练本身
-  }
-  return session;
-}
-
-export function forGame(sessions: Session[], gameId: string): Session[] {
-  return sessions.filter((s) => s.gameId === gameId);
-}
-
-/** 某个指标的历史最佳。dir = "max" 表示越大越好，"min" 表示越小越好 */
-export function bestMetric(
-  sessions: Session[],
-  gameId: string,
-  key: string,
-  dir: "max" | "min",
-): number | null {
-  let best: number | null = null;
-  for (const s of sessions) {
-    if (s.gameId !== gameId) continue;
-    const v = s.metrics[key];
-    if (typeof v !== "number" || !Number.isFinite(v)) continue;
-    // "越小越好"的指标里 0 表示没测出来，不算成绩
-    if (dir === "min" && v <= 0) continue;
-    if (best === null || (dir === "max" ? v > best : v < best)) best = v;
-  }
-  return best;
-}
-
-/** 最近一次有该指标的成绩，用来给下一次训练定起点 */
-export function lastMetric(sessions: Session[], gameId: string, key: string): number | null {
-  for (let i = sessions.length - 1; i >= 0; i--) {
-    const v = sessions[i].metrics[key];
-    if (sessions[i].gameId === gameId && typeof v === "number" && Number.isFinite(v)) return v;
-  }
-  return null;
-}
-
-/** 本地时区某一天零点的时间戳 */
-export function dayKey(at = Date.now()): number {
-  const d = new Date(at);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
-
-const DAY = 24 * 60 * 60 * 1000;
-
-/** 当天训练了多少分钟 */
-export function minutesOn(sessions: Session[], day: number): number {
-  let sec = 0;
-  for (const s of sessions) if (dayKey(s.at) === day) sec += s.seconds;
-  return sec / 60;
-}
-
-/** 连续训练天数（今天练过从今天算起，否则从昨天算起） */
-export function streak(sessions: Session[], today = Date.now()): number {
-  const days = new Set(sessions.map((s) => dayKey(s.at)));
-  let cursor = days.has(dayKey(today)) ? dayKey(today) : dayKey(today) - DAY;
-  let n = 0;
-  while (days.has(cursor)) {
-    n++;
-    cursor -= DAY;
-  }
-  return n;
-}
-
-export function clearSessions(storage: Pick<Storage, "removeItem"> = localStorage): void {
-  try {
-    storage.removeItem(KEY);
+    storage.removeItem(LEGACY_SESSIONS_KEY);
   } catch {
     // 存储本来就不可用时没有东西可清
   }
+}
+
+/** 设备上的日历日，YYYY-MM-DD。一场训练算"哪一天"由它决定 */
+export function localDateOf(at = Date.now()): string {
+  const d = new Date(at);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** 某个日历日往前数 n 天 */
+export function daysBefore(date: string, n: number): string {
+  const d = new Date(`${date}T00:00:00`);
+  d.setDate(d.getDate() - n);
+  return localDateOf(d.getTime());
 }

@@ -1,6 +1,9 @@
+import type { SeriesPoint, SessionView, Stats } from "@eye/shared";
+import { client, request } from "../core/api";
 import { fmtDate, fmtMinutes } from "../core/format";
-import { dayKey, loadSessions, minutesOn, streak, type Session } from "../core/storage";
-import { findGame } from "../games/registry";
+import { daysBefore, localDateOf } from "../core/storage";
+import { minutesOfLastDays, stats, streakOf } from "../core/stats";
+import { GAMES, findGame } from "../games/registry";
 import { h } from "./dom";
 import { footer, header } from "./layout";
 
@@ -90,17 +93,39 @@ function trend(series: Series[], lowerIsBetter = false): HTMLCanvasElement | nul
   return canvas;
 }
 
-function trendCard(title: string, note: string, chart: HTMLCanvasElement | null, empty: string): HTMLElement {
+/** 一张走势图卡片。图稍后才画进来 */
+function trendCard(title: string, note: string, empty: string): { section: HTMLElement; fill: (chart: HTMLCanvasElement | null) => void } {
+  const host = h("div", { class: "trend-host" });
+  return {
+    section: h("section", { class: "panel trend" }, h("h2", null, title), h("p", { class: "panel-note" }, note), host),
+    fill: (chart) => host.replaceChildren(chart ?? h("p", { class: "empty-line" }, empty)),
+  };
+}
+
+/** 服务器给的点 → 画图用的 [时间, 数值]。positive 时去掉 0（没测出来） */
+const toPoints = (points: SeriesPoint[], positive = false): Array<[number, number]> =>
+  points.filter((p) => !positive || p.value > 0).map((p) => [p.at, p.value]);
+
+/** 最近若干天，一格一天。颜色深浅表示当天练了几场 */
+function dayStrip(all: Stats | null, days = 30): HTMLElement {
+  const today = localDateOf();
+  const cells = Array.from({ length: days }, (_, i) => {
+    const date = daysBefore(today, days - 1 - i);
+    const n = all?.perDay[date]?.count ?? 0;
+    const level = n === 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : 3;
+    return h("span", { class: `day-cell l${level}`, title: `${date}：${n ? `练了 ${n} 场` : "没练"}` });
+  });
+  const swatch = (level: number, label: string) => h("span", { class: "day-legend-item" }, h("i", { class: `day-cell l${level}` }), label);
   return h(
     "section",
-    { class: "panel trend" },
-    h("h2", null, title),
-    h("p", { class: "panel-note" }, note),
-    chart ?? h("p", { class: "empty-line" }, empty),
+    { class: "panel" },
+    h("h2", null, `最近 ${days} 天`, h("small", null, "一格一天")),
+    h("div", { class: "day-strip" }, ...cells),
+    h("div", { class: "day-legend" }, swatch(0, "没练"), swatch(1, "1 场"), swatch(2, "2 场"), swatch(3, "3 场以上")),
   );
 }
 
-function metricLine(session: Session): string {
+function metricLine(session: SessionView): string {
   const def = findGame(session.gameId);
   if (!def?.result) return "";
   return def
@@ -109,19 +134,167 @@ function metricLine(session: Session): string {
     .join(" · ");
 }
 
-export function renderRecords(root: HTMLElement): void {
-  const sessions = loadSessions()
-    .slice()
-    .sort((a, b) => a.at - b.at);
-  const totalMin = sessions.reduce((sum, s) => sum + s.seconds, 0) / 60;
-  const weekAgo = Date.now() - 7 * 86400000;
-  const weekMin = sessions.filter((s) => s.at >= weekAgo).reduce((sum, s) => sum + s.seconds, 0) / 60;
-  const pick = (ids: string[], key: string): Array<[number, number]> =>
-    sessions.filter((s) => ids.includes(s.gameId) && typeof s.metrics[key] === "number").map((s) => [s.at, s.metrics[key]]);
+const tag = (text: string, tone = "") => h("span", { class: `tag ${tone}`.trim() }, text);
 
+/** 这一场是什么性质的练习 */
+function tags(session: SessionView): HTMLElement {
+  return h(
+    "span",
+    { class: "tags" },
+    session.early ? tag("提前结束", "warn") : null,
+    tag(session.planId ? "计划内" : "自由练习", session.planId ? "plan" : ""),
+    session.imported ? tag("导入") : null,
+  );
+}
+
+type Kind = "all" | "plan" | "free";
+
+export function renderRecords(root: HTMLElement, stale: () => boolean): void {
+  const all = stats();
   const tile = (label: string, value: string, unit = "") =>
     h("div", { class: "tile" }, h("span", { class: "eyebrow" }, label), h("div", { class: "tile-value" }, value, unit ? h("small", null, unit) : null));
 
+  const tiles = h(
+    "div",
+    { class: "tiles" },
+    tile("总次数", String(all?.count ?? 0), "次"),
+    tile("累计", String(Math.round((all?.seconds ?? 0) / 60)), "分钟"),
+    tile("连续", String(streakOf(all)), "天"),
+    tile("今天", String(minutesOfLastDays(all, 1)), "分钟"),
+    h("div", { class: "tile wide" }, h("span", { class: "eyebrow" }, "近 7 天"), h("div", { class: "tile-value" }, String(minutesOfLastDays(all, 7)), h("small", null, "分钟"))),
+  );
+
+  // ---- 记录列表：筛选 + 加载更多 ----
+  let rows: SessionView[] = [];
+  let next: string | null = null;
+  let busy = false;
+  const filters = { game: "", kind: "all" as Kind };
+  const tbody = h("tbody");
+  const status = h("p", { class: "notice" });
+  const more = h("button", { class: "btn", type: "button" }, "加载更多");
+  const count = h("small");
+
+  const renderRows = () => {
+    tbody.replaceChildren(
+      ...rows.map((s) =>
+        h(
+          "tr",
+          null,
+          h("td", null, fmtDate(Date.parse(s.endedAt))),
+          h("td", null, findGame(s.gameId)?.name ?? s.gameId, " ", tags(s)),
+          h("td", { class: "num" }, String(s.score)),
+          h("td", null, metricLine(s)),
+          h("td", { class: "num" }, fmtMinutes(s.seconds)),
+        ),
+      ),
+    );
+    count.textContent = rows.length ? `已显示 ${rows.length} 条` : "";
+    more.hidden = !next;
+  };
+
+  const loadMore = async (reset: boolean) => {
+    if (busy) return;
+    if (reset) {
+      rows = [];
+      next = null;
+    }
+    busy = true;
+    more.disabled = true;
+    status.classList.remove("bad");
+    try {
+      const page = await request(() =>
+        client.api.sessions.$get({ query: { ...(filters.game ? { game: filters.game } : {}), kind: filters.kind, ...(next ? { cursor: next } : {}) } }),
+      );
+      if (stale()) return;
+      rows.push(...page.sessions);
+      next = page.next;
+      status.textContent = "";
+    } catch (err) {
+      if (stale()) return;
+      status.classList.add("bad");
+      status.textContent = err instanceof Error ? err.message : "加载失败";
+    }
+    busy = false;
+    more.disabled = false;
+    renderRows();
+  };
+
+  more.addEventListener("click", () => void loadMore(false));
+
+  const gameSelect = h(
+    "select",
+    { class: "input select", "aria-label": "按游戏筛选", onchange: () => {
+      filters.game = gameSelect.value;
+      void loadMore(true);
+    } },
+    h("option", { value: "" }, "全部游戏"),
+    ...GAMES.map((g) => h("option", { value: g.id }, g.name)),
+  );
+  const kindChips: HTMLElement[] = [];
+  const chipRow = h(
+    "div",
+    { class: "chips" },
+    ...(
+      [
+        ["all", "全部"],
+        ["plan", "计划内"],
+        ["free", "自由练习"],
+      ] as const
+    ).map(([id, label]) => {
+      const chip = h("button", { class: "chip", type: "button", onclick: () => {
+        filters.kind = id;
+        for (const c of kindChips) c.classList.toggle("active", c === chip);
+        void loadMore(true);
+      } }, label);
+      if (id === "all") chip.classList.add("active");
+      kindChips.push(chip);
+      return chip;
+    }),
+  );
+
+  const list = h(
+    "section",
+    { class: "panel" },
+    h("div", { class: "list-head" }, h("h2", null, "记录", count), h("div", { class: "filters" }, chipRow, gameSelect)),
+    h(
+      "table",
+      { class: "history" },
+      h("thead", null, h("tr", null, h("th", null, "时间"), h("th", null, "游戏"), h("th", null, "得分"), h("th", null, "成绩"), h("th", null, "用时"))),
+      tbody,
+    ),
+    status,
+    h("div", { class: "reset-row" }, more),
+  );
+
+  // ---- 走势：三张图，数据到了再画 ----
+  const hold = trendCard("集合保持", "外隐斜最该关注的一条线：能保持 5 秒以上的集合量。", "还没练过集合保持。");
+  const range = trendCard("清晰单视范围", "「拉近推远」里测到的模糊点，散开和集合两个方向。", "还没做过「拉近推远」的测量。");
+  const stereo = trendCard("立体视锐", "三个立体视游戏的结果，越小越精细。", "还没练过立体视。");
+
+  const loadCharts = async () => {
+    const one = (game: string, metric: string) => request(() => client.api.sessions.series.$get({ query: { game, metric } }));
+    const [holdP, manualP, bo, bi, balls, hidden, ring] = await Promise.all([
+      one("hold-converge", "peak"),
+      one("manual-converge", "peak"),
+      one("vergence-range", "bo"),
+      one("vergence-range", "bi"),
+      one("near-balls", "threshold"),
+      one("hidden-e", "threshold"),
+      one("ring-depth", "threshold"),
+    ]);
+    if (stale()) return;
+    hold.fill(trend([
+      { label: "集合保持", color: CYAN, points: toPoints(holdP) },
+      { label: "手动集合", color: WHITE, points: toPoints(manualP) },
+    ]));
+    range.fill(trend([
+      { label: "集合", color: CYAN, points: toPoints(bo, true) },
+      { label: "散开", color: RED, points: toPoints(bi, true) },
+    ]));
+    stereo.fill(trend([{ label: "立体视", color: WHITE, points: toPoints([...balls, ...hidden, ...ring].sort((a, b) => a.at - b.at), true) }], true));
+  };
+
+  const empty = (all?.count ?? 0) === 0;
   root.append(
     h(
       "div",
@@ -129,77 +302,19 @@ export function renderRecords(root: HTMLElement): void {
       header("records"),
       h("h1", { class: "page-title" }, "训练记录"),
       h("p", { class: "page-lede" }, "只和自己比。数值受屏幕、距离和当天状态影响，趋势比单次数值更有参考价值。"),
-      h(
-        "div",
-        { class: "tiles" },
-        tile("总次数", String(sessions.length), "次"),
-        tile("累计", String(Math.round(totalMin)), "分钟"),
-        tile("连续", String(streak(sessions)), "天"),
-        tile("今天", String(Math.floor(minutesOn(sessions, dayKey()))), "分钟"),
-        h("div", { class: "tile wide" }, h("span", { class: "eyebrow" }, "近 7 天"), h("div", { class: "tile-value" }, `${Math.round(weekMin)}`, h("small", null, "分钟"))),
-      ),
-      sessions.length === 0
+      tiles,
+      empty
         ? h("div", { class: "panel empty-panel" }, h("h2", null, "还没有记录"), h("p", null, "完成任意一个游戏后，成绩和趋势会出现在这里。"), h("a", { class: "btn primary", href: "#/" }, "去大厅挑一个开始"))
-        : h(
-            "div",
-            { class: "trends" },
-            trendCard(
-              "集合保持",
-              "外隐斜最该关注的一条线：能保持 5 秒以上的集合量。",
-              trend([
-                { label: "集合保持", color: CYAN, points: pick(["hold-converge"], "peak") },
-                { label: "手动集合", color: WHITE, points: pick(["manual-converge"], "peak") },
-              ]),
-              "还没练过集合保持。",
-            ),
-            trendCard(
-              "清晰单视范围",
-              "「拉近推远」里测到的模糊点，散开和集合两个方向。",
-              trend([
-                { label: "集合", color: CYAN, points: pick(["vergence-range"], "bo").filter((p) => p[1] > 0) },
-                { label: "散开", color: RED, points: pick(["vergence-range"], "bi").filter((p) => p[1] > 0) },
-              ]),
-              "还没做过「拉近推远」的测量。",
-            ),
-            trendCard(
-              "立体视锐",
-              "三个立体视游戏的结果，越小越精细。",
-              trend([{ label: "立体视", color: WHITE, points: pick(["near-balls", "hidden-e", "ring-depth"], "threshold").filter((p) => p[1] > 0) }], true),
-              "还没练过立体视。",
-            ),
-          ),
-      sessions.length > 0
-        ? h(
-            "section",
-            { class: "panel" },
-            h("h2", null, "最近", h("small", null, `最近 ${Math.min(30, sessions.length)} 次`)),
-            h(
-              "table",
-              { class: "history" },
-              h("thead", null, h("tr", null, h("th", null, "时间"), h("th", null, "游戏"), h("th", null, "得分"), h("th", null, "成绩"), h("th", null, "用时"))),
-              h(
-                "tbody",
-                null,
-                ...sessions
-                  .slice(-30)
-                  .reverse()
-                  .map((s) =>
-                    h(
-                      "tr",
-                      null,
-                      h("td", null, fmtDate(s.at)),
-                      h("td", null, findGame(s.gameId)?.name ?? s.gameId),
-                      h("td", { class: "num" }, String(s.score)),
-                      h("td", null, metricLine(s)),
-                      h("td", { class: "num" }, fmtMinutes(s.seconds)),
-                    ),
-                  ),
-              ),
-            ),
-          )
-        : null,
+        : h("div", { class: "records-body" }, dayStrip(all), h("div", { class: "trends" }, hold.section, range.section, stereo.section), list),
       footer(),
     ),
   );
   document.title = "训练记录 · 眼睛练习";
+
+  if (empty) return;
+  void loadCharts().catch(() => {
+    if (stale()) return;
+    for (const card of [hold, range, stereo]) card.fill(null);
+  });
+  void loadMore(true);
 }

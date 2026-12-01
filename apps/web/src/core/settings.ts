@@ -1,3 +1,4 @@
+import type { GlassesPatch, GlassesSettings } from "@eye/shared";
 import { DEFAULT_PX_PER_CM, type Geometry } from "./optics";
 
 export type Eye = "left" | "right";
@@ -28,11 +29,12 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const KEY = "eye-exercise/settings/v1";
 
-/** 供"清空全部数据"使用 */
+/** 供"清空本机数据"使用 */
 export const SETTINGS_KEY = KEY;
 
 type Readable = Pick<Storage, "getItem">;
 type Writable = Pick<Storage, "setItem">;
+type Store = Pick<Storage, "getItem" | "setItem">;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -70,6 +72,37 @@ export function saveSettings(s: Settings, storage: Writable = localStorage): voi
   } catch {
     // 隐私模式等场景下存储不可用：设置只在本次会话内生效
   }
+}
+
+/**
+ * 设置分两层。
+ * 眼镜相关的三项——红色镜片在哪只眼前、镜片类型、两眼亮度——跟着账号走，
+ * 权威版本在服务器上，这里存的是它的镜像，游戏渲染时同步读的就是它。
+ * 观看距离、尺子校准、是否完成准备是跟设备走的，只存在本机。
+ */
+
+/** 把账号上的眼镜设置写进本机设置，设备相关的字段保持不变 */
+export function applyGlasses(g: GlassesSettings, storage: Store = localStorage): Settings {
+  const next = { ...loadSettings(storage), redEye: g.redEye, filter: g.filter, level: { ...g.level } };
+  saveSettings(next, storage);
+  return next;
+}
+
+/** 只改眼镜相关的三项并写回本机 */
+export function saveGlassesLocally(patch: GlassesPatch, storage: Store = localStorage): Settings {
+  const current = loadSettings(storage);
+  const next: Settings = { ...current };
+  if (patch.redEye) next.redEye = patch.redEye;
+  if (patch.filter) next.filter = patch.filter;
+  if (patch.level) next.level = { ...patch.level };
+  saveSettings(next, storage);
+  return next;
+}
+
+/** 恢复本机设置：观看距离、尺子校准和准备状态回到默认值，眼镜设置保持现在的 */
+export function resetDeviceSettings(storage: Store = localStorage): void {
+  const current = loadSettings(storage);
+  saveSettings({ ...structuredClone(DEFAULT_SETTINGS), redEye: current.redEye, filter: current.filter, level: { ...current.level } }, storage);
 }
 
 export function geometryOf(s: Settings): Geometry {

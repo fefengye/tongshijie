@@ -1,5 +1,8 @@
 import type { ChangePasswordInput, GlassesPatch, GlassesSettings, LoginInput, MeResponse, ProfilePatch, RegisterInput, UserProfile } from "@eye/shared";
 import { ApiError, client, perform, request, setUnauthorizedHandler, type Reply } from "./api";
+import { flushOutbox, pendingCount } from "./recorder";
+import { clearStats, loadStats } from "./stats";
+import { applyGlasses } from "./settings";
 
 /** 当前登录的人。页面渲染前一定已经就绪（没登录就是 null） */
 let current: MeResponse | null = null;
@@ -59,7 +62,23 @@ export function authOptions(): Promise<{ registration: "invite" | "open" }> {
 
 export async function logout(): Promise<void> {
   await perform(() => client.api.auth.logout.$post());
+  clearStats();
   setMe(null);
+}
+
+/**
+ * 登录之后（启动时发现已经登录也算）：把服务器上的东西同步到本机。
+ * 眼镜设置覆盖本机的那份镜像；取一份汇总；再把没传上去的训练记录传上去。
+ */
+export async function afterSignIn(): Promise<void> {
+  const m = me();
+  if (!m) return;
+  applyGlasses(m.settings);
+  await loadStats();
+  const waiting = pendingCount(m.user.id);
+  await flushOutbox(m.user.id);
+  // 补传上去的记录不在刚才取的汇总里，重新取一次
+  if (pendingCount(m.user.id) < waiting) await loadStats();
 }
 
 export function changePassword(input: ChangePasswordInput): Promise<void> {

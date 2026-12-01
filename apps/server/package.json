@@ -13,6 +13,7 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
+    "backup": "node src/scripts/backup.ts",
     "invite": "node src/scripts/invite.ts",
     "reset-password": "node src/scripts/reset-password.ts"
   },
