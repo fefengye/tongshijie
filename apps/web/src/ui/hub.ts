@@ -4,17 +4,18 @@ import { fmtAmount, fmtArcsec, fmtMinutes } from "../core/format";
 import { importAskedKey, importLegacy, legacyImportable } from "../core/legacyImport";
 import { eyeOffsets } from "../core/optics";
 import { pendingCount, rejectedCount } from "../core/recorder";
+import { currentPlan } from "../core/plans";
 import { Rng } from "../core/rng";
 import { navigate } from "../core/router";
 import { loadSettings, type Settings } from "../core/settings";
 import { lastRange, loadStats, minutesOfLastDays, now, streakOf, stats } from "../core/stats";
-import { findPlan } from "../games/plan";
-import { GAME_NAMES, GAMES } from "../games/registry";
+import { GAMES, findGame } from "../games/registry";
 import { cage, tiger } from "../games/draw";
 import { CATEGORIES, CATEGORY_NAMES, type Category, type GameDef } from "../games/types";
 import { h } from "./dom";
 import { footer, header, makeAnaglyph } from "./layout";
 import { act, note } from "./parts";
+import { todayCall } from "./planBits";
 
 /** 普通卡片的缩略图是竖版（宽 152、高约 250），大卡片的是横幅大图（约 16:7） */
 const THUMB = { w: 190, h: 250 };
@@ -107,18 +108,58 @@ function heroDemo(settings: Settings): { canvas: HTMLCanvasElement; stop: () => 
   return { canvas: eyes.canvas, stop: () => cancelAnimationFrame(raf) };
 }
 
-/** 今天练了多少、连续几天，以及内置流程里各项今天做没做过 */
+/** 今天练了多少、连续几天，以及进行中的计划今天练到哪了 */
 function todayCard(): HTMLElement {
-  const plan = findPlan("exo");
   const today = minutesOfLastDays(stats(), 1);
   const range = lastRange(stats());
   const stereo = now.bestStereo(STEREO_GAMES);
   const rangeText = range ? `散开 ${fmtAmount(range.bi, 0)} ～ 集合 ${fmtAmount(range.bo, 0)}` : "还没测过";
   const stereoText = stereo !== null ? `${fmtArcsec(stereo)}` : "还没测过";
-  const steps = plan ? plan.steps : [];
-  const total = steps.reduce((sum, id) => sum + (GAMES.find((g) => g.id === id)?.seconds ?? 0), 0);
-  const firstPending = steps.findIndex((id) => !now.playedOn(id));
-  const resume = firstPending < 0 ? 0 : firstPending;
+  const cur = currentPlan();
+
+  let planBlock: Node | null;
+  if (!cur) {
+    planBlock = h(
+      "div",
+      { class: "plan" },
+      h("div", { class: "plan-head" }, h("h2", null, "还没有进行中的计划")),
+      h("p", { class: "plan-blurb" }, "排一份每天练什么：从游戏里挑几项排好顺序，定好每周练几天、每天几遍。"),
+      h("a", { class: "btn primary block", href: "#/plan" }, "制定训练计划"),
+    );
+  } else {
+    const { plan, today: progress } = cur;
+    const call = todayCall(cur);
+    const minutes = plan.steps.reduce((sum, s) => sum + (findGame(s.gameId)?.seconds ?? 0), 0) * plan.perDay;
+    planBlock = h(
+      "div",
+      { class: "plan" },
+      h("div", { class: "plan-head" }, h("h2", null, plan.name), h("span", null, `第 ${plan.seq} 阶段 · 约 ${fmtMinutes(minutes)}`)),
+      h(
+        "ol",
+        null,
+        ...plan.steps.map((s, i) => {
+          const g = findGame(s.gameId);
+          if (!g) return null;
+          const count = progress.stepCounts[i] ?? 0;
+          const done = count >= progress.perDay;
+          return h(
+            "li",
+            { class: done ? "done" : "" },
+            h(
+              "a",
+              { href: `#/play/${s.gameId}?plan=${plan.id}&step=${i}` },
+              h("i", null, plan.perDay > 1 ? `${Math.min(count, progress.perDay)}/${progress.perDay}` : done ? "✓" : String(i + 1)),
+              h("span", { class: "plan-name" }, g.name, s.load ? h("span", { class: "tag plan" }, `负荷 +${s.load}Δ`) : null),
+              h("span", { class: "plan-cat" }, CATEGORY_NAMES[g.category]),
+              h("span", { class: "plan-min" }, fmtMinutes(g.seconds)),
+            ),
+          );
+        }),
+      ),
+      h("p", { class: "plan-blurb" }, call.note),
+      call.href ? h("a", { class: "btn primary block", href: call.href }, call.label) : null,
+    );
+  }
 
   return h(
     "aside",
@@ -129,40 +170,7 @@ function todayCard(): HTMLElement {
       h("div", null, h("span", { class: "eyebrow" }, "今天已练"), h("div", { class: "big-num" }, String(today), h("small", null, "分钟"))),
       h("div", { class: "streak" }, h("b", null, String(streakOf(stats()))), h("span", null, "天连续")),
     ),
-    plan
-      ? h(
-          "div",
-          { class: "plan" },
-          h("div", { class: "plan-head" }, h("h2", null, plan.name), h("span", null, `约 ${fmtMinutes(total)}`)),
-          h("p", { class: "plan-blurb" }, plan.blurb),
-          h(
-            "ol",
-            null,
-            ...steps.map((id, i) => {
-              const g = GAMES.find((x) => x.id === id);
-              if (!g) return null;
-              const done = now.playedOn(id);
-              return h(
-                "li",
-                { class: done ? "done" : "" },
-                h(
-                  "a",
-                  { href: `#/play/${id}?plan=${plan.id}&step=${i}` },
-                  h("i", null, done ? "✓" : String(i + 1)),
-                  h("span", { class: "plan-name" }, g.name),
-                  h("span", { class: "plan-cat" }, CATEGORY_NAMES[g.category]),
-                  h("span", { class: "plan-min" }, fmtMinutes(g.seconds)),
-                ),
-              );
-            }),
-          ),
-          h(
-            "a",
-            { class: "btn primary block", href: `#/play/${steps[resume]}?plan=${plan.id}&step=${resume}` },
-            firstPending < 0 ? "今天的流程已完成，再练一轮" : firstPending === 0 ? "开始今日训练" : `接着练：${GAME_NAMES[steps[resume]]}`,
-          ),
-        )
-      : null,
+    planBlock,
     h(
       "dl",
       { class: "vitals" },
@@ -232,6 +240,8 @@ function notices(): HTMLElement | null {
 
 export function renderHub(root: HTMLElement): () => void {
   const settings = loadSettings();
+  const current = currentPlan();
+  const planCall = current ? todayCall(current) : null;
   const demo = heroDemo(settings);
 
   const search = h("input", { class: "search", type: "search", placeholder: "找游戏：名称或玩法", "aria-label": "搜索游戏" });
@@ -300,7 +310,7 @@ export function renderHub(root: HTMLElement): () => void {
       h(
         "div",
         { class: "hero-actions" },
-        h("a", { class: "btn primary lg", href: "#/play/trace-lines?plan=exo&step=0" }, "开始今日训练"),
+        h("a", { class: "btn primary lg", href: planCall ? planCall.startHref : "#/plan" }, planCall ? planCall.startLabel : "制定训练计划"),
         h("a", { class: "btn lg", href: settings.ready ? "#/guide" : "#/account?go=device" }, settings.ready ? "怎么练" : "先去准备"),
       ),
       h("div", { class: "hero-demo" }, demo.canvas, h("span", { class: "demo-cap" }, "戴上眼镜看：老虎会在笼子里外移动")),

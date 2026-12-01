@@ -24,7 +24,9 @@ export async function makeApp(opts: { registration?: RegistrationMode } = {}) {
 
 /** 清空所有表。只会作用于名字以 _test 结尾的库（testDbUrl 里检查过） */
 export async function resetDb(db: Db): Promise<void> {
-  await db.execute(sql.raw("TRUNCATE auth_sessions, invite_uses, invite_codes, training_sessions, user_settings, users CASCADE"));
+  await db.execute(
+    sql.raw("TRUNCATE auth_sessions, invite_uses, invite_codes, training_sessions, plan_days, plan_revisions, plans, user_settings, users CASCADE"),
+  );
 }
 
 /** 改状态的请求必须带的请求头，相当于浏览器里的同源请求 */

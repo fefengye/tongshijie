@@ -2164,3 +2164,393 @@ input[type="range"].range::-moz-range-thumb {
     flex-direction: column;
   }
 }
+
+/* ---------- 计划 ---------- */
+
+.plan-summary-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.plan-summary-top h2 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.progress-wrap {
+  margin-top: 18px;
+}
+
+.progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--cyan);
+  transition: width 0.3s;
+}
+
+.progress-text {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.progress-text b {
+  color: var(--text);
+  font-family: var(--font-num);
+  font-size: 18px;
+}
+
+.today-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.plan-grid > .panel {
+  min-width: 0;
+}
+
+/* 计划里各步的一览 */
+.plan-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.plan-steps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--panel-2);
+}
+
+.plan-steps i {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  color: var(--muted);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 20px;
+  text-align: center;
+}
+
+.plan-steps .plan-min {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* 折叠面板 */
+.details {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+
+.details > summary {
+  padding: 12px 16px;
+  color: var(--cyan);
+  cursor: pointer;
+  font-size: 15px;
+  list-style: none;
+}
+
+.details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.details > summary::before {
+  content: "▸ ";
+}
+
+.details[open] > summary::before {
+  content: "▾ ";
+}
+
+.details > summary ~ * {
+  margin-right: 16px;
+  margin-bottom: 16px;
+  margin-left: 16px;
+}
+
+/* 编辑表单 */
+.plan-form {
+  margin-top: 14px;
+}
+
+.plan-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.step-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--panel-2);
+}
+
+.step-no {
+  color: var(--faint);
+  font-family: var(--font-num);
+  font-size: 14px;
+  text-align: center;
+}
+
+.step-game {
+  display: grid;
+  gap: 2px;
+}
+
+.step-game small {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.step-tools {
+  display: flex;
+  gap: 2px;
+}
+
+.step-tool {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.step-tool:hover:not(:disabled) {
+  background: var(--line);
+  color: var(--text);
+}
+
+.step-tool:disabled {
+  color: var(--faint);
+  cursor: default;
+  opacity: 0.4;
+}
+
+.step-add {
+  padding-top: 4px;
+}
+
+/* 日历 */
+.cal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cal-title {
+  min-width: 110px;
+  color: var(--muted);
+  font-family: var(--font-num);
+  font-size: 14px;
+  text-align: center;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.cal-weekdays {
+  margin-top: 12px;
+  color: var(--faint);
+  font-size: 12px;
+  text-align: center;
+}
+
+.cal-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--muted);
+  font-family: var(--font-num);
+  font-size: 14px;
+}
+
+.cal-cell.blank,
+.cal-weekdays .cal-cell {
+  aspect-ratio: auto;
+  border: 0;
+}
+
+/* 状态用圆环表示：完成是实心环，部分完成是半环，没练是虚线环，休息日什么都不加 */
+.cal-cell.s-full {
+  border: 3px solid var(--cyan);
+  color: var(--text);
+}
+
+.cal-cell.s-partial {
+  border: 3px solid transparent; /* 半环由下面的背景画出来 */
+  background:
+    linear-gradient(var(--panel), var(--panel)) padding-box,
+    conic-gradient(var(--cyan) 0 50%, var(--line-2) 50% 100%) border-box;
+  color: var(--text);
+}
+
+.cal-cell.s-missed {
+  border: 2px dashed var(--faint);
+}
+
+.cal-cell.s-upcoming {
+  border: 1px solid var(--line-2);
+  color: var(--text);
+}
+
+.cal-cell.s-out {
+  color: var(--faint);
+  opacity: 0.35;
+}
+
+.cal-cell.today {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.cal-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.cal-dot.s-full {
+  background: var(--cyan);
+}
+
+.cal-dot.s-partial {
+  background: linear-gradient(90deg, var(--cyan) 50%, var(--line-2) 50%);
+}
+
+.cal-dot.s-missed {
+  border: 1.5px dashed var(--faint);
+}
+
+.cal-dot.s-rest {
+  border: 1.5px dotted var(--faint);
+}
+
+.cal-dot.s-upcoming {
+  border: 1.5px solid var(--faint);
+}
+
+/* 历史计划 */
+.history-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-item h3 {
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.history-item .details {
+  margin-top: 12px;
+}
+
+@media (max-width: 1040px) {
+  .plan-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 660px) {
+  .step-row {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+
+  .step-row .step-load {
+    grid-column: 2 / -1;
+  }
+}

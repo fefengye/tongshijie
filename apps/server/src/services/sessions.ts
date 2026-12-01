@@ -4,6 +4,7 @@ import type { Db } from "../db/client.ts";
 import { trainingSessions, type TrainingSession, type User, type UserSettings } from "../db/schema.ts";
 import { ApiError } from "../http/errors.ts";
 import { toGlasses, toProfile } from "./account.ts";
+import { linkPlanSessions, recountPlanDay } from "./plans.ts";
 
 const DAY = 86_400_000;
 /** 走势图最多给多少个点 */
@@ -47,7 +48,9 @@ export function checkSessions(sessions: SessionInput[]): void {
 
 /** 保存一批训练记录。已经在库里的（同一个人、同一个 id）跳过，返回新存了几条 */
 export async function saveSessions(db: Db, userId: string, batch: SessionBatch): Promise<number> {
-  const rows = batch.sessions.map((s) => ({
+  // 带着计划的记录先核对：对不上的当作自由练习
+  const checked = await linkPlanSessions(db, userId, batch.sessions);
+  const rows = checked.map((s) => ({
     id: s.id,
     userId,
     gameId: s.gameId,
@@ -69,6 +72,14 @@ export async function saveSessions(db: Db, userId: string, batch: SessionBatch):
     .values(rows)
     .onConflictDoNothing({ target: [trainingSessions.userId, trainingSessions.id] })
     .returning({ id: trainingSessions.id });
+
+  // 新存进去的计划内记录：重算那一天完成了几遍（提前结束的那场不算）
+  const saved = new Set(inserted.map((r) => r.id));
+  const touched = new Map<string, { planId: string; date: string }>();
+  for (const s of checked) {
+    if (saved.has(s.id) && s.planId && !s.early) touched.set(`${s.planId}:${s.localDate}`, { planId: s.planId, date: s.localDate });
+  }
+  for (const { planId, date } of touched.values()) await recountPlanDay(db, planId, userId, date);
   return inserted.length;
 }
 

@@ -2,7 +2,7 @@ import { Anaglyph, eyeColor } from "../core/anaglyph";
 import type { Settings } from "../core/settings";
 import { h } from "./dom";
 
-export type NavKey = "" | "guide" | "records" | "account";
+export type NavKey = "" | "plan" | "guide" | "records" | "account";
 
 export function header(active: NavKey): HTMLElement {
   const link = (key: NavKey, href: string, label: string) =>
@@ -19,6 +19,7 @@ export function header(active: NavKey): HTMLElement {
     h(
       "nav",
       { class: "nav" },
+      link("plan", "#/plan", "计划"),
       link("records", "#/records", "训练记录"),
       link("guide", "#/guide", "使用指南"),
       link("account", "#/account", "我的"),

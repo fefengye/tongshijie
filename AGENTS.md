@@ -16,6 +16,7 @@ PostgreSQL + Drizzle）、`packages/shared`（前后端共用的类型和校验�
   路由必须用链式写法；处理器只返回成功的响应，拒绝请求一律抛 `ApiError`。
 - 服务端源码由 Node 直接运行，只能用可擦除的 TypeScript 语法（不用 enum、参数属性、namespace）。
 - 清空数据库的代码只能作用于名字以 `_test` 结尾的库。
+- 计划的步骤、每日目标、练习日改动时要记一个从今天起生效的版本（`plan_revisions`）；`plan_days` 里已记录的完成情况只增不减，不要按当前规则重算历史。
 - 术语见 `GLOSSARY.md`，架构决策见 `docs/adr/`；与已有决策冲突时要明确指出。
 
 ## Agent skills

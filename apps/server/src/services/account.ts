@@ -8,6 +8,7 @@ import { users, userSettings, type User, type UserSettings } from "../db/schema.
 import type { RegistrationMode } from "../env.ts";
 import { ApiError } from "../http/errors.ts";
 import { consumeInvite, normalizeInvite } from "./invites.ts";
+import { createDefaultPlan } from "./plans.ts";
 
 export function toProfile(u: User): UserProfile {
   return {
@@ -32,6 +33,8 @@ export async function registerUser(db: Db, input: RegisterInput, mode: Registrat
     return await db.transaction(async (tx) => {
       const [user] = await tx.insert(users).values({ email: input.email, passwordHash }).returning();
       await tx.insert(userSettings).values({ userId: user.id });
+      // 新账号自带一份默认计划，大厅的今日卡片马上就有内容
+      await createDefaultPlan(tx, user.id);
       if (invite) await consumeInvite(tx, invite, user.id);
       return user;
     });

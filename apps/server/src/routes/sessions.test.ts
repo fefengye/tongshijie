@@ -7,7 +7,7 @@ import { Browser, createInvite, json, makeApp, resetDb } from "../../test/helper
 const DAY = 86_400_000;
 
 /** 设备上的日历日：和浏览器一样按本地时区算 */
-const localDateOf = (at: number): string => {
+const localDateOf = (at = Date.now()): string => {
   const d = new Date(at);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
@@ -51,6 +51,11 @@ async function signUp(email = "a@example.com"): Promise<Browser> {
 
 const upload = (b: Browser, sessions: SessionInput[], imported?: boolean) =>
   b.post("/api/sessions", imported ? { sessions, imported } : { sessions });
+
+/** 新账号自带的默认计划：轨迹追踪、集合保持、拉近推远、挑出近球 */
+async function defaultPlan(b: Browser): Promise<{ id: string }> {
+  return (await json(await b.get(`/api/plans/current?today=${localDateOf()}`))).plan as { id: string };
+}
 
 describe("上报训练记录", () => {
   test("上报后能查到；断网重传同一条不会存成两条", async () => {
@@ -110,11 +115,14 @@ describe("上报训练记录", () => {
 describe("查看训练记录", () => {
   test("按结束时间从新到旧排列，显示的指标和上报的一致", async () => {
     const b = await signUp();
-    await upload(b, [input({ endedAt: Date.now() - 2 * 60_000 }), input({ early: true, planId: randomUUID(), planStep: 1 })]);
+    const plan = await defaultPlan(b);
+    await upload(b, [input({ endedAt: Date.now() - 2 * 60_000 }), input({ early: true, planId: plan.id, planStep: 1 })]);
     const list = await json(await b.get("/api/sessions"));
     expect(list.sessions).toHaveLength(2);
     const [newer, older] = list.sessions as Array<Record<string, unknown>>;
     expect(newer.early).toBe(true);
+    // 默认计划的第 2 步是集合保持，和记录的游戏对得上，所以保留了计划的归属
+    expect(newer.planId).toBe(plan.id);
     expect(newer.planStep).toBe(1);
     expect(newer.metrics).toEqual({ peak: 12.5, holdSeconds: 30, checks: 4 });
     expect(newer.options).toEqual({ load: 0 });
@@ -122,6 +130,23 @@ describe("查看训练记录", () => {
     expect(older.planId).toBeNull();
     expect(String(newer.endedAt) > String(older.endedAt)).toBe(true);
     expect(list.next).toBeNull();
+  });
+
+  test("计划归属对不上的记录当作自由练习：不是自己的计划、步骤号或游戏对不上", async () => {
+    const b = await signUp();
+    const plan = await defaultPlan(b);
+    await upload(b, [
+      input({ planId: randomUUID(), planStep: 0 }),
+      input({ planId: plan.id, planStep: 9 }),
+      input({ planId: plan.id, planStep: 0, gameId: "near-balls" }),
+      input({ planId: plan.id, planStep: 3, gameId: "near-balls" }),
+    ]);
+    const list = (await json(await b.get("/api/sessions"))).sessions as Array<Record<string, unknown>>;
+    // 四场几乎同一毫秒结束，顺序不确定，所以只看有没有带计划的
+    const linked = list.filter((s) => s.planStep !== null);
+    expect(linked).toHaveLength(1);
+    expect(linked[0]).toMatchObject({ planStep: 3, planId: plan.id, gameId: "near-balls" });
+    expect(await json(await b.get("/api/sessions?kind=plan"))).toMatchObject({ sessions: [{ planStep: 3 }] });
   });
 
   test("分页：每一页接着上一页，不重不漏", async () => {
@@ -149,17 +174,17 @@ describe("查看训练记录", () => {
 
   test("可以按游戏和计划内 / 自由练习筛选", async () => {
     const b = await signUp();
-    const plan = randomUUID();
+    const plan = await defaultPlan(b);
     const now = Date.now();
     await upload(b, [
-      input({ gameId: "near-balls", endedAt: now - 3 * 60_000, metrics: { threshold: 400 }, planId: plan, planStep: 0 }),
+      input({ gameId: "near-balls", endedAt: now - 3 * 60_000, metrics: { threshold: 400 }, planId: plan.id, planStep: 3 }),
       input({ gameId: "near-balls", endedAt: now - 2 * 60_000, metrics: { threshold: 300 } }),
       input({ gameId: "trace-lines", endedAt: now - 60_000, metrics: { correct: 9 } }),
     ]);
     expect(await json(await b.get("/api/sessions?game=near-balls"))).toMatchObject({ sessions: [{ metrics: { threshold: 300 } }, { metrics: { threshold: 400 } }] });
     expect(await json(await b.get("/api/sessions?kind=free"))).toMatchObject({ sessions: [{ gameId: "trace-lines" }, { gameId: "near-balls" }] });
-    expect(await json(await b.get("/api/sessions?kind=plan"))).toMatchObject({ sessions: [{ gameId: "near-balls", planId: plan }] });
-    expect(await json(await b.get("/api/sessions?game=near-balls&kind=plan"))).toMatchObject({ sessions: [{ planId: plan }] });
+    expect(await json(await b.get("/api/sessions?kind=plan"))).toMatchObject({ sessions: [{ gameId: "near-balls", planId: plan.id }] });
+    expect(await json(await b.get("/api/sessions?game=near-balls&kind=plan"))).toMatchObject({ sessions: [{ planId: plan.id }] });
   });
 
   test("只能看到自己的记录", async () => {
@@ -237,7 +262,8 @@ describe("导出", () => {
   test("导出包含账号、眼镜设置和全部记录", async () => {
     const b = await signUp("export@example.com");
     await b.patch("/api/settings", { redEye: "right" });
-    await upload(b, [input(), input({ gameId: "near-balls" })]);
+    // 两场结束时间错开，导出的顺序才是确定的（从早到晚）
+    await upload(b, [input({ gameId: "near-balls", endedAt: Date.now() - 120_000 }), input({ endedAt: Date.now() - 60_000 })]);
     const res = await b.get("/api/export");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-disposition")).toContain("attachment");

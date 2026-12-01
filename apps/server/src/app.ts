@@ -3,6 +3,7 @@ import { errorBody, onError } from "./http/errors.ts";
 import { baseHeaders, csrf, type AppEnv, type Deps } from "./http/guard.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { meRoutes } from "./routes/me.ts";
+import { planRoutes } from "./routes/plans.ts";
 import { sessionsRoutes } from "./routes/sessions.ts";
 
 /**
@@ -19,6 +20,7 @@ export function createApp(deps: Deps) {
     .route("/api/auth", authRoutes(deps))
     // 带具体路径的接口要排在 /api 那组之前：那组对没匹配上的路径会直接回 404
     .route("/api", sessionsRoutes(deps))
+    .route("/api", planRoutes(deps))
     .route("/api", meRoutes(deps))
     .notFound((c) => c.json(errorBody("not_found", "没有这个接口"), 404))
     .onError(onError);

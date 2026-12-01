@@ -108,6 +108,8 @@ export interface RecordInput {
   options?: Record<string, number>;
   /** 用户是否点了"结束并结算" */
   early?: boolean;
+  /** 从计划入口启动时：哪个计划的第几步 */
+  plan?: { id: string; step: number } | null;
 }
 
 export interface Recorded {
@@ -128,6 +130,8 @@ export function recordSession(r: RecordInput, userId: string, storage: Store = l
     metrics: r.metrics,
     options: r.options ?? {},
     early: r.early ?? false,
+    planId: r.plan?.id ?? null,
+    planStep: r.plan?.step ?? null,
     settingsSnapshot: {
       redEye: settings.redEye,
       filter: settings.filter,

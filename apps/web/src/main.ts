@@ -8,6 +8,7 @@ import { renderGame } from "./ui/gamePage";
 import { renderGuide } from "./ui/guidePage";
 import { renderHub } from "./ui/hub";
 import { renderOffline } from "./ui/offline";
+import { renderPlanPage } from "./ui/planPage";
 import { renderRecords } from "./ui/recordsPage";
 
 const app: HTMLElement = document.getElementById("app") ?? (() => {
@@ -43,6 +44,7 @@ function route(r: Route): void {
   if (head === "login") return mount((root) => renderLogin(root, r.query));
   if (head === "register") return mount((root, stale) => void renderRegister(root, r.query, stale));
   if (head === "account") return mount((root) => renderAccount(root, r.query));
+  if (head === "plan") return mount((root, stale) => renderPlanPage(root, stale));
   if (head === "play" && id) return mount((root) => renderGame(root, id, r.query));
   if (head === "records") return mount((root, stale) => renderRecords(root, stale));
   if (head === "guide") return mount(renderGuide);

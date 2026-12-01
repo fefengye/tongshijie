@@ -200,7 +200,7 @@ export interface SeriesPoint {
   value: number;
 }
 
-/** 导出文件的 内容 */
+/** 导出文件的内容 */
 export interface ExportBundle {
   exportedAt: string;
   format: "eye-exercise-export";
@@ -209,3 +209,114 @@ export interface ExportBundle {
   settings: GlassesSettings;
   sessions: SessionView[];
 }
+
+// ---------- 计划 ----------
+
+/** 一步：一个游戏，加可选的集合负荷（棱镜度） */
+export const planStepSchema = z.object({
+  gameId: z.string().regex(GAME_ID, "游戏 ID 格式不对"),
+  load: z.number().int().min(0).max(16).optional(),
+});
+
+export interface PlanStep {
+  gameId: string;
+  load?: number;
+}
+
+/** 一份计划的全部内容 */
+export const planInputSchema = z.object({
+  name: z.string().trim().min(1, "请给计划起个名字").max(30, "名字最多 30 个字"),
+  steps: z.array(planStepSchema).min(1, "至少要有一个步骤").max(20, "最多 20 个步骤"),
+  /** 每天完成几遍 */
+  perDay: z.number().int().min(1).max(4),
+  /** 练习日，0 表示周日 */
+  weekdays: z.array(z.number().int().min(0).max(6)).min(1, "至少选一个练习日").max(7),
+  /** 总目标：累计完成多少遍后自动结束。不填是无期限 */
+  totalTarget: z.number().int().min(1).max(1000).nullable(),
+});
+
+export type PlanInput = z.output<typeof planInputSchema>;
+
+export const planPatchSchema = planInputSchema.partial();
+
+export type PlanPatch = z.output<typeof planPatchSchema>;
+
+/** 日历日，YYYY-MM-DD */
+export const dateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式不对");
+/** 年月，YYYY-MM */
+export const monthField = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "月份格式不对");
+
+// 修改、暂停、恢复、结束的请求体里带上设备上的今天。新建计划和各种查询用查询参数 today
+export const planPatchWithDateSchema = planPatchSchema.extend({ today: dateField });
+export const planDateBodySchema = z.object({ today: dateField });
+export const calendarQuerySchema = z.object({ month: monthField, today: dateField });
+export const todayQuerySchema = z.object({ today: dateField });
+
+export type PlanStatus = "active" | "paused" | "ended";
+
+export interface PlanView {
+  id: string;
+  /** 第几个计划，也就是"第几阶段" */
+  seq: number;
+  name: string;
+  steps: PlanStep[];
+  perDay: number;
+  weekdays: number[];
+  totalTarget: number | null;
+  status: PlanStatus;
+  startsOn: string;
+  endsOn: string | null;
+  endReason: "manual" | "target" | null;
+  /** 累计完成了几遍 */
+  roundsDone: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 今天在这个计划上的进度 */
+export interface TodayProgress {
+  date: string;
+  /** 今天完成了几遍 */
+  roundsDone: number;
+  /** 当天的目标遍数 */
+  perDay: number;
+  /** 今天是不是练习日，并且计划在进行中 */
+  scheduled: boolean;
+  /** 每一步今天完成了几次 */
+  stepCounts: number[];
+  /** 接着该练第几步，也就是下一遍里第一个还没完成的；今天不用再练、休息日或暂停时为 null */
+  resumeStep: number | null;
+}
+
+export interface CurrentPlan {
+  plan: PlanView;
+  today: TodayProgress;
+}
+
+export type DayState = "full" | "partial" | "missed" | "rest" | "upcoming" | "out";
+
+export interface CalendarDay {
+  date: string;
+  state: DayState;
+  /** 那天完成了几遍 */
+  rounds: number;
+}
+
+export interface PlanCalendar {
+  month: string;
+  days: CalendarDay[];
+}
+
+/** 新账号默认得到的计划 */
+export const DEFAULT_PLAN: PlanInput = {
+  name: "外隐斜日常流程",
+  steps: [
+    { gameId: "trace-lines" },
+    { gameId: "hold-converge" },
+    { gameId: "vergence-range" },
+    { gameId: "near-balls" },
+  ],
+  perDay: 1,
+  weekdays: [0, 1, 2, 3, 4, 5, 6],
+  totalTarget: null,
+};

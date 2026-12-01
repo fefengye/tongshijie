@@ -1,6 +1,7 @@
 import { Anaglyph, eyeColor } from "../core/anaglyph";
 import { me } from "../core/auth";
 import { fmtClock, fmtMinutes } from "../core/format";
+import { currentPlan, nextStepOf, noteStep } from "../core/plans";
 import { recordSession } from "../core/recorder";
 import { geometryOf, type Settings } from "../core/settings";
 import { Rng } from "../core/rng";
@@ -16,8 +17,8 @@ export interface Hud {
 export type Phase = "intro" | "playing" | "paused" | "result";
 
 export interface ShellOptions {
-  /** 处于训练流程中时的上下文：结算后可以直接进入下一项 */
-  plan?: { id: string; title: string; steps: string[]; index: number } | null;
+  /** 处于训练流程中时的上下文：结算后可以直接进入下一项。load 是这一步预设的集合负荷 */
+  plan?: { id: string; title: string; steps: string[]; index: number; load?: number } | null;
   planNames?: Record<string, string>;
   /** 离开这个游戏；带上 to 则直接去下一个页面（比如流程里的下一项） */
   onExit: (to?: string) => void;
@@ -214,7 +215,15 @@ export class GameShell {
     const score = Math.round(this.scoreValue);
     // 没登录时不会有游戏页面，这里只是保险
     const m = me();
-    const recorded = m ? recordSession({ gameId: this.def.id, seconds, score, metrics, options: { ...this.world.options }, early }, m.user.id) : null;
+    const plan = this.opts.plan;
+    const recorded = m
+      ? recordSession(
+          { gameId: this.def.id, seconds, score, metrics, options: { ...this.world.options }, early, plan: plan ? { id: plan.id, step: plan.index } : null },
+          m.user.id,
+        )
+      : null;
+    // 今天的进度先补上，"下一项"才知道这一遍走完没有
+    if (plan) noteStep(plan.id, plan.index, early);
     this.showResult(metrics, seconds, score, recorded?.uploaded ?? null);
   }
 
@@ -246,9 +255,12 @@ export class GameShell {
     const kicker = plan
       ? `${plan.title} · 第 ${plan.index + 1} / ${plan.steps.length} 项 · ${CATEGORY_NAMES[def.category]}`
       : `${CATEGORY_NAMES[def.category]} · 约 ${fmtMinutes(def.seconds)}`;
+    // 计划里的这一步预设了集合负荷时，滑块从预设值开始
+    const preset = this.opts.plan?.load;
     const sliders = options.map((o) => {
-      const value = h("output", null, o.format?.(o.def) ?? String(o.def));
-      const range = inputRange("range", { min: o.min, max: o.max, step: o.step, value: o.def });
+      const initial = o.key === "load" && preset !== undefined ? preset : o.def;
+      const value = h("output", null, o.format?.(initial) ?? String(initial));
+      const range = inputRange("range", { min: o.min, max: o.max, step: o.step, value: initial });
       const update = () => {
         this.world.options[o.key] = Number(range.value);
         value.textContent = o.format?.(Number(range.value)) ?? range.value;
@@ -387,7 +399,7 @@ export class GameShell {
         { class: "actions" },
         next
           ? h("button", { class: "btn primary", type: "button", onclick: () => this.opts.onExit(`#/play/${next.id}?plan=${next.plan}&step=${next.step}`) },
-              `下一项：${next.name} →`)
+              next.again ? `再练一遍：${next.name} →` : `下一项：${next.name} →`)
           : h("button", { class: "btn primary", type: "button", onclick: () => this.begin() }, "再来一次"),
         h("button", { class: "btn", type: "button", onclick: () => next ? this.begin() : this.opts.onExit() }, next ? "再来一次" : "返回大厅"),
         next ? h("button", { class: "btn", type: "button", onclick: () => this.opts.onExit() }, "返回大厅") : null,
@@ -396,11 +408,14 @@ export class GameShell {
     this.showOverlay(card);
   }
 
-  private nextStep(): { id: string; name: string; plan: string; step: number } | null {
+  /** 接下来去第几项。今天不用再练时是 null */
+  private nextStep(): { id: string; name: string; plan: string; step: number; again: boolean } | null {
     const p = this.opts.plan;
-    if (!p || p.index + 1 >= p.steps.length) return null;
-    const id = p.steps[p.index + 1];
-    return { id, name: this.opts.planNames?.[id] ?? id, plan: p.id, step: p.index + 1 };
+    if (!p) return null;
+    const step = nextStepOf(currentPlan(), p.index, p.steps.length);
+    if (step === null) return null;
+    const id = p.steps[step];
+    return { id, name: this.opts.planNames?.[id] ?? id, plan: p.id, step, again: step <= p.index };
   }
 
   // ---------- 输入 ----------

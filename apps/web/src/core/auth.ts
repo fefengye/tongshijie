@@ -1,6 +1,7 @@
 import type { ChangePasswordInput, GlassesPatch, GlassesSettings, LoginInput, MeResponse, ProfilePatch, RegisterInput, UserProfile } from "@eye/shared";
 import { ApiError, client, perform, request, setUnauthorizedHandler, type Reply } from "./api";
 import { flushOutbox, pendingCount } from "./recorder";
+import { clearPlans, loadPlans } from "./plans";
 import { clearStats, loadStats } from "./stats";
 import { applyGlasses } from "./settings";
 
@@ -63,6 +64,7 @@ export function authOptions(): Promise<{ registration: "invite" | "open" }> {
 export async function logout(): Promise<void> {
   await perform(() => client.api.auth.logout.$post());
   clearStats();
+  clearPlans();
   setMe(null);
 }
 
@@ -74,11 +76,11 @@ export async function afterSignIn(): Promise<void> {
   const m = me();
   if (!m) return;
   applyGlasses(m.settings);
-  await loadStats();
+  await Promise.all([loadStats(), loadPlans()]);
   const waiting = pendingCount(m.user.id);
   await flushOutbox(m.user.id);
-  // 补传上去的记录不在刚才取的汇总里，重新取一次
-  if (pendingCount(m.user.id) < waiting) await loadStats();
+  // 补传上去的记录不在刚才取的汇总里，重新取一次；今天在计划上的进度也可能因此变了
+  if (pendingCount(m.user.id) < waiting) await Promise.all([loadStats(), loadPlans()]);
 }
 
 export function changePassword(input: ChangePasswordInput): Promise<void> {
