@@ -3,7 +3,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { createApp } from "./app.ts";
-import { createDb } from "./db/client.ts";
+import { createDb, explainDatabaseError } from "./db/client.ts";
 import { runMigrations } from "./db/migrate.ts";
 import { REPO_ROOT, loadConfig } from "./env.ts";
 import { RateLimiter } from "./http/rateLimit.ts";
@@ -57,6 +57,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
+  const hint = explainDatabaseError(err);
+  if (hint) console.error(`启动失败：${hint}\n`);
   console.error(err);
   process.exit(1);
 });

@@ -17,6 +17,9 @@ CREATE DATABASE eye_exercise OWNER eye_exercise;
 CREATE DATABASE eye_exercise_test OWNER eye_exercise;
 ```
 
+两个库都必须归 `eye_exercise` 所有，否则服务启动时没有建表的权限。库已经建了但所有者不对的话，用超级用户执行
+`ALTER DATABASE eye_exercise OWNER TO eye_exercise;`（测试库同理）。
+
 ```bash
 # 2. 在仓库根目录新建 .env.local（不进 git），写两行连接串
 DATABASE_URL=postgres://eye_exercise:密码@127.0.0.1:5432/eye_exercise
