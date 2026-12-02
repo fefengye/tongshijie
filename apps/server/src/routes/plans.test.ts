@@ -18,10 +18,10 @@ const daysBefore = (date: string, n: number): string => {
   const [y, m, d] = date.split("-").map(Number);
   return localDateOf(new Date(y, m - 1, d - n, 12).getTime());
 };
-/** 某个日历日中午的时间戳 */
+/** 某个日历日中午的时间戳。还没到中午的日子（也就是今天上午跑测试时）取一分钟前：结束时间落在未来的记录会被服务端拒收 */
 const noonOf = (date: string): number => {
   const [y, m, d] = date.split("-").map(Number);
-  return new Date(y, m - 1, d, 12).getTime();
+  return Math.min(new Date(y, m - 1, d, 12).getTime(), Date.now() - 60_000);
 };
 const monthOf = (date: string): string => date.slice(0, 7);
 
