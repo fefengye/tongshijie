@@ -9,10 +9,10 @@ function block(title: string, ...body: Child[]): HTMLElement {
 
 export function renderGuide(root: HTMLElement): void {
   root.append(
+    header("guide"),
     h(
       "div",
       { class: "page narrow guide" },
-      header("guide"),
       h("h1", { class: "page-title" }, "使用指南"),
       h("p", { class: "page-lede" }, "十分钟的准备，决定训练有没有效果。先看完这一页再开始。"),
       block(

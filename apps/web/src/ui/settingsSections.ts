@@ -113,7 +113,7 @@ export function glassesBody(): Array<Node | null> {
     h("div", { class: "check-wrap" }, checkHost),
     h(
       "p",
-      { class: "field-hint check-hint" },
+      { class: "field-hint" },
       "自检：戴上眼镜，闭上左眼，应该只看得到「右眼」和一个星形；闭上右眼，只看得到「左眼」和一个圆环。如果正好相反，把上面第一项换过来。哪个画面明显偏暗，就把那一边的亮度调高。",
     ),
     status.el,

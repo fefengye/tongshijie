@@ -27,11 +27,12 @@ export function segmented<T>(options: ReadonlyArray<readonly [T, string]>, initi
   return h("div", { class: "segmented", role: "radiogroup" }, ...buttons);
 }
 
-export function section(num: string, title: string, ...body: Array<Node | null | false | undefined>): HTMLElement {
+/** 设置页里的一节：一个小标题，下面是若干表单或操作 */
+export function section(title: string, ...body: Array<Node | null | false | undefined>): HTMLElement {
   return h(
     "section",
     { class: "settings-section" },
-    h("header", { class: "settings-head" }, h("span", { class: "cat-index" }, num), h("h2", null, title)),
+    h("header", { class: "settings-head" }, h("h2", null, title)),
     ...body.filter((b): b is Node => !!b),
   );
 }

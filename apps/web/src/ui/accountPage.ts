@@ -102,7 +102,7 @@ export function renderAccount(root: HTMLElement, query: URLSearchParams): void {
   const nickForm = h(
     "form",
     {
-      class: "form inline-form",
+      class: "form",
       novalidate: true,
       onsubmit: (e: Event) => {
         e.preventDefault();
@@ -146,7 +146,6 @@ export function renderAccount(root: HTMLElement, query: URLSearchParams): void {
   );
 
   const deviceSection = section(
-    "04",
     "本机设置",
     h("p", { class: "field-hint" }, "观看距离和屏幕尺寸跟这台设备有关，只保存在本机，不跟账号走。换一台电脑或平板要重新调。"),
     ...deviceBody(),
@@ -155,15 +154,14 @@ export function renderAccount(root: HTMLElement, query: URLSearchParams): void {
   deviceSection.id = "device";
 
   root.append(
+    header("account"),
     h(
       "div",
       { class: "page narrow" },
-      header("account"),
       h("h1", { class: "page-title" }, "我的"),
       h("p", { class: "page-lede" }, "账号、登录安全、基本资料，以及眼镜和这台设备的设置。"),
       text ? h("p", { class: "notice-banner ok" }, text) : null,
       section(
-        "01",
         "账号与安全",
         h("dl", { class: "info-rows" }, h("dt", null, "账号"), h("dd", null, m.user.email), h("dt", null, "注册时间"), h("dd", null, createdText)),
         block("修改密码", pwdForm),
@@ -171,11 +169,10 @@ export function renderAccount(root: HTMLElement, query: URLSearchParams): void {
         logoutNote.el,
         h("div", { class: "reset-row" }, logoutBtn),
       ),
-      section("02", "基本资料", block("昵称", nickForm), field("非主视眼", eyeSeg, "只是资料，不影响任何训练逻辑。"), eyeNote.el),
-      section("03", "眼镜校准", ...glassesBody()),
+      section("基本资料", block("昵称", nickForm), field("非主视眼", eyeSeg, "只是资料，不影响任何训练逻辑。"), eyeNote.el),
+      section("眼镜校准", ...glassesBody()),
       deviceSection,
       section(
-        "05",
         "数据",
         h("p", { class: "field-hint" }, "训练记录保存在服务器上，只有登录了这个账号才能查看。可以随时导出一个 JSON 文件，里面有账号资料、眼镜设置和全部训练记录。"),
         rejected

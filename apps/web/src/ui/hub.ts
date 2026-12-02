@@ -46,31 +46,22 @@ function card(def: GameDef, featured: boolean): HTMLElement {
       h(
         "div",
         { class: "card-body" },
-        h(
-          "div",
-          { class: "card-lead" },
-          h("div", { class: "card-head" }, h("h3", null, def.name), def.classic ? h("span", { class: "badge" }, "经典") : null),
-          h("p", { class: "en" }, def.en),
-        ),
+        h("div", { class: "card-lead" }, h("div", { class: "card-head" }, h("h3", null, def.name), def.classic ? h("span", { class: "badge" }, "经典") : null)),
         h(
           "div",
           { class: "card-text" },
           h("p", { class: "blurb" }, def.blurb),
           featured && def.tip ? h("p", { class: "card-tip" }, def.tip) : null,
+          best !== null && def.best ? h("p", { class: "card-best" }, def.best.label, " ", h("b", null, def.best.format(best))) : null,
         ),
-        h(
-          "div",
-          { class: "card-meta" },
-          h("span", null, `约 ${fmtMinutes(def.seconds)}`),
-          best !== null && def.best ? h("span", { class: "best" }, `${def.best.label} `, h("b", null, def.best.format(best))) : null,
-          h("span", { class: "go" }, "开始 →"),
-        ),
+        // 底部一行只放两头的两个信息，窄卡片也放得下
+        h("div", { class: "card-meta" }, h("span", null, `约 ${fmtMinutes(def.seconds)}`), h("span", { class: "go" }, "开始 →")),
       ),
     ),
   );
 }
 
-/** 老虎慢慢进出笼子的小动画：戴上眼镜能看到它在笼子前后移动 */
+/** 老虎慢慢进出笼子的小动画：戴上眼镜能看到它在笼子前后移动。放在"今天"卡片的顶上 */
 function heroDemo(settings: Settings): { canvas: HTMLCanvasElement; stop: () => void } {
   const w = 620;
   const hgt = 210;
@@ -109,13 +100,23 @@ function heroDemo(settings: Settings): { canvas: HTMLCanvasElement; stop: () => 
   return { canvas: eyes.canvas, stop: () => cancelAnimationFrame(raf) };
 }
 
-/** 今天练了多少、连续几天，以及进行中的计划今天练到哪了 */
-function todayCard(): HTMLElement {
-  const today = minutesOfLastDays(stats(), 1);
+/** 现在的水平：清晰单视的范围和立体视锐。放在首屏左栏的底部 */
+function vitals(): HTMLElement {
   const range = lastRange(stats());
   const stereo = now.bestStereo(STEREO_GAMES);
   const rangeText = range ? `散开 ${fmtAmount(range.bi, 0)} ～ 集合 ${fmtAmount(range.bo, 0)}` : "还没测过";
   const stereoText = stereo !== null ? `${fmtArcsec(stereo)}` : "还没测过";
+  return h(
+    "dl",
+    { class: "vitals" },
+    h("div", null, h("dt", null, "清晰单视范围"), h("dd", null, rangeText)),
+    h("div", null, h("dt", null, "立体视锐"), h("dd", null, stereoText)),
+  );
+}
+
+/** 今天练了多少、连续几天，以及进行中的计划今天练到哪了。顶上是红蓝演示图 */
+function todayCard(demo: HTMLCanvasElement): HTMLElement {
+  const today = minutesOfLastDays(stats(), 1);
   const cur = currentPlan();
 
   let planBlock: Node | null;
@@ -165,18 +166,17 @@ function todayCard(): HTMLElement {
   return h(
     "aside",
     { class: "today" },
+    h("div", { class: "today-demo" }, demo, h("p", { class: "demo-cap" }, "戴上眼镜看：老虎会在笼子里外移动")),
     h(
       "div",
-      { class: "today-top" },
-      h("div", null, h("span", { class: "eyebrow" }, "今天已练"), h("div", { class: "big-num" }, String(today), h("small", null, "分钟"))),
-      h("div", { class: "streak" }, h("b", null, String(streakOf(stats()))), h("span", null, "天连续")),
-    ),
-    planBlock,
-    h(
-      "dl",
-      { class: "vitals" },
-      h("div", null, h("dt", null, "清晰单视范围"), h("dd", null, rangeText)),
-      h("div", null, h("dt", null, "立体视锐"), h("dd", null, stereoText)),
+      { class: "today-body" },
+      h(
+        "div",
+        { class: "today-top" },
+        h("div", null, h("span", { class: "eyebrow" }, "今天已练"), h("div", { class: "big-num" }, String(today), h("small", null, "分钟"))),
+        h("div", { class: "streak" }, h("b", null, String(streakOf(stats()))), h("span", null, "天连续")),
+      ),
+      planBlock,
     ),
   );
 }
@@ -285,16 +285,11 @@ export function renderHub(root: HTMLElement): () => void {
   );
   search.addEventListener("input", apply);
 
-  const sections = CATEGORIES.map((c, i) =>
+  const sections = CATEGORIES.map((c) =>
     h(
       "section",
       { class: "category", id: c.id },
-      h(
-        "header",
-        { class: "cat-head" },
-        h("span", { class: "cat-index" }, String(i + 1).padStart(2, "0")),
-        h("div", null, h("h2", null, c.name, h("small", null, c.en)), h("p", null, c.line)),
-      ),
+      h("header", { class: "cat-head" }, h("h2", null, c.name), h("p", null, c.line)),
       h("div", { class: "grid" }, ...GAMES.filter((g) => g.category === c.id).map((g, n) => card(g, n === 0))),
     ),
   );
@@ -305,7 +300,7 @@ export function renderHub(root: HTMLElement): () => void {
     h(
       "div",
       { class: "hero-copy" },
-      // 顶部：吉祥物站在标题旁边
+      // 吉祥物站在标题旁边
       h(
         "div",
         { class: "hero-lead" },
@@ -319,13 +314,16 @@ export function renderHub(root: HTMLElement): () => void {
         h("a", { class: "btn primary lg", href: planCall ? planCall.startHref : "#/plan" }, planCall ? planCall.startLabel : "制定训练计划"),
         h("a", { class: "btn lg", href: settings.ready ? "#/guide" : "#/account?go=device" }, settings.ready ? "怎么练" : "先去准备"),
       ),
-      h("div", { class: "hero-demo" }, demo.canvas, h("span", { class: "demo-cap" }, "戴上眼镜看：老虎会在笼子里外移动")),
+      vitals(),
     ),
-    todayCard(),
+    todayCard(demo.canvas),
+    // 筛选条放在左栏底部：宽屏时和右边的卡片底对齐，窄屏时排到卡片后面
+    filterBar,
   );
 
   root.append(
-    h("div", { class: "page" }, header(""), notices(), hero, filterBar, h("main", { class: "games" }, ...sections, h("p", { class: "empty" }, "没有匹配的游戏，换个关键词试试。")), footer()),
+    header(""),
+    h("div", { class: "page" }, notices(), hero, h("main", { class: "games" }, ...sections, h("p", { class: "empty" }, "没有匹配的游戏，换个关键词试试。")), footer()),
   );
   document.title = "眼睛练习 · 三级视训练";
   return demo.stop;

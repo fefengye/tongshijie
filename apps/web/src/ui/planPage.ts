@@ -7,7 +7,7 @@ import { localDateOf } from "../core/storage";
 import { GAME_NAMES, findGame } from "../games/registry";
 import { h } from "./dom";
 import { footer, header } from "./layout";
-import { act, note } from "./parts";
+import { act, note, section } from "./parts";
 import { calendarPanel, planForm, todayCall } from "./planBits";
 
 const STATUS_TEXT = { active: "进行中", paused: "已暂停", ended: "已结束" } as const;
@@ -105,7 +105,7 @@ function activePlan(cur: CurrentPlan): HTMLElement[] {
   return [
     summary,
     h("div", { class: "plan-grid" }, h("section", { class: "panel" }, h("h2", null, "安排"), h("ol", { class: "plan-steps" }, ...plan.steps.map((s, i) => stepLine(s, i))), editor), h("section", { class: "panel" }, calendar.el)),
-    h("section", { class: "settings-section" }, h("header", { class: "settings-head" }, h("h2", null, "历史计划")), historyHost),
+    section("历史计划", historyHost),
   ];
 }
 
@@ -212,10 +212,10 @@ export function renderPlanPage(root: HTMLElement, stale: () => boolean): void {
   const cur = currentPlan();
   const body = h("div");
   root.append(
+    header("plan"),
     h(
       "div",
       { class: "page" },
-      header("plan"),
       h("h1", { class: "page-title" }, "计划"),
       h("p", { class: "page-lede" }, "自己排一份每天练什么，练了多少一目了然。改了只影响之后，过去的日子保持原样。"),
       body,

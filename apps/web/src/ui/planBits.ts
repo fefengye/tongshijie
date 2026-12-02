@@ -134,7 +134,7 @@ export function planForm(opts: PlanFormOptions): HTMLElement {
   const renderSteps = (): void => {
     const rows = steps.map((step, i) => {
       const game = findGame(step.gameId);
-      const gameSel = select("input select step-game", { "aria-label": `第 ${i + 1} 步的游戏` }, GAME_OPTIONS, step.gameId);
+      const gameSel = select("input select", { "aria-label": `第 ${i + 1} 步的游戏` }, GAME_OPTIONS, step.gameId);
       gameSel.addEventListener("change", () => {
         steps[i] = { gameId: gameSel.value };
         renderSteps();
@@ -183,7 +183,7 @@ export function planForm(opts: PlanFormOptions): HTMLElement {
   const chips = WEEKDAYS.map((label, i) => {
     // 周一起始：下标 0 是周一，而练习日用 0 表示周日
     const weekday = (i + 1) % 7;
-    const chip = h("button", { class: "chip weekday-chip", type: "button", "aria-pressed": "false" }, label);
+    const chip = h("button", { class: "chip", type: "button", "aria-pressed": "false" }, label);
     const paint = () => {
       chip.classList.toggle("active", weekdays.has(weekday));
       chip.setAttribute("aria-pressed", String(weekdays.has(weekday)));
@@ -208,7 +208,7 @@ export function planForm(opts: PlanFormOptions): HTMLElement {
   const form = h(
     "form",
     {
-      class: "form plan-form",
+      class: "form",
       novalidate: true,
       onsubmit: (e: Event) => {
         e.preventDefault();

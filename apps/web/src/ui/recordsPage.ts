@@ -7,9 +7,13 @@ import { GAMES, findGame } from "../games/registry";
 import { h } from "./dom";
 import { footer, header } from "./layout";
 
-const CYAN = "#3fd8ee";
-const RED = "#ff5a50";
-const WHITE = "#e9ebed";
+/** 走势图的配色：网格线和坐标文字是灰色，数据线依次是蓝、橙、深灰 */
+const GRID = "#e5e7eb";
+const AXIS = "#6b7280";
+const BLUE = "#2563eb";
+const ORANGE = "#ea580c";
+const GRAY = "#4b5563";
+const FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
 
 interface Series {
   label: string;
@@ -17,20 +21,22 @@ interface Series {
   points: Array<[at: number, value: number]>;
 }
 
-/** 简单的趋势折线图：横轴时间，纵轴数值 */
-function trend(series: Series[], lowerIsBetter = false): HTMLCanvasElement | null {
+/**
+ * 简单的趋势折线图：横轴时间，纵轴数值。
+ * width 是实际的显示宽度：按它来画，图上的字才是原字号，不会被缩小。
+ */
+function trend(width: number, series: Series[], lowerIsBetter = false): HTMLCanvasElement | null {
   const points = series.flatMap((s) => s.points);
   if (points.length === 0) return null;
-  // 画布按实际显示的大致尺寸来画（显示时宽度 100%），文字才不会被缩小
-  const w = 400;
-  const hgt = 185;
+  const w = Math.max(280, Math.round(width));
+  const hgt = 190;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const canvas = h("canvas", { class: "trend-canvas", width: Math.round(w * dpr), height: Math.round(hgt * dpr) });
   // 显示尺寸交给 CSS（宽度 100%），否则会把网格的一列撑宽
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   ctx.scale(dpr, dpr);
-  const pad = { l: 34, r: 84, t: 14, b: 26 };
+  const pad = { l: 36, r: 96, t: 14, b: 28 };
   const times = points.map((p) => p[0]);
   const vals = points.map((p) => p[1]);
   const t0 = Math.min(...times);
@@ -47,9 +53,9 @@ function trend(series: Series[], lowerIsBetter = false): HTMLCanvasElement | nul
   const X = (t: number) => pad.l + ((t - t0) / Math.max(1, t1 - t0)) * (w - pad.l - pad.r);
   const Y = (v: number) => pad.t + (1 - (v - v0) / (v1 - v0)) * (hgt - pad.t - pad.b);
 
-  ctx.strokeStyle = "#242930";
-  ctx.fillStyle = "#8d949c";
-  ctx.font = '400 11px Bahnschrift, "Microsoft YaHei", sans-serif';
+  ctx.strokeStyle = GRID;
+  ctx.fillStyle = AXIS;
+  ctx.font = `400 13px ${FONT}`;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 1;
@@ -60,7 +66,7 @@ function trend(series: Series[], lowerIsBetter = false): HTMLCanvasElement | nul
     ctx.moveTo(pad.l, y);
     ctx.lineTo(w - pad.r, y);
     ctx.stroke();
-    ctx.fillText(v.toFixed(v1 < 10 ? 1 : 0), pad.l - 8, y);
+    ctx.fillText(v.toFixed(v1 < 10 ? 1 : 0), pad.l - 10, y);
   }
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
@@ -72,7 +78,7 @@ function trend(series: Series[], lowerIsBetter = false): HTMLCanvasElement | nul
     if (!s.points.length) continue;
     ctx.strokeStyle = s.color;
     ctx.fillStyle = s.color;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     ctx.lineJoin = "round";
     if (s.points.length > 1) {
       ctx.beginPath();
@@ -81,24 +87,24 @@ function trend(series: Series[], lowerIsBetter = false): HTMLCanvasElement | nul
     }
     for (const [t, v] of s.points) {
       ctx.beginPath();
-      ctx.arc(X(t), Y(v), 3, 0, Math.PI * 2);
+      ctx.arc(X(t), Y(v), 3.5, 0, Math.PI * 2);
       ctx.fill();
     }
     const [lt, lv] = s.points[s.points.length - 1];
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.font = '600 12px Bahnschrift, "Microsoft YaHei", sans-serif';
-    ctx.fillText(`${s.label} ${v1 < 10 ? lv.toFixed(1) : Math.round(lv)}`, X(lt) + 7, Y(lv));
+    ctx.font = `600 13px ${FONT}`;
+    ctx.fillText(`${s.label} ${v1 < 10 ? lv.toFixed(1) : Math.round(lv)}`, X(lt) + 8, Y(lv));
   }
   return canvas;
 }
 
-/** 一张走势图卡片。图稍后才画进来 */
-function trendCard(title: string, note: string, empty: string): { section: HTMLElement; fill: (chart: HTMLCanvasElement | null) => void } {
+/** 一张走势图卡片。图稍后才画进来：draw 拿到这一格的宽度，返回画布 */
+function trendCard(title: string, note: string, empty: string): { section: HTMLElement; fill: (draw: (width: number) => HTMLCanvasElement | null) => void } {
   const host = h("div", { class: "trend-host" });
   return {
     section: h("section", { class: "panel trend" }, h("h2", null, title), h("p", { class: "panel-note" }, note), host),
-    fill: (chart) => host.replaceChildren(chart ?? h("p", { class: "empty-line" }, empty)),
+    fill: (draw) => host.replaceChildren(draw(host.clientWidth) ?? h("p", { class: "empty-line" }, empty)),
   };
 }
 
@@ -256,11 +262,16 @@ export function renderRecords(root: HTMLElement, stale: () => boolean): void {
     "section",
     { class: "panel" },
     h("div", { class: "list-head" }, h("h2", null, "记录", count), h("div", { class: "filters" }, chipRow, gameSelect)),
+    // 表格外面包一层：窄屏时表格自己横向滚动，不把页面撑宽
     h(
-      "table",
-      { class: "history" },
-      h("thead", null, h("tr", null, h("th", null, "时间"), h("th", null, "游戏"), h("th", null, "得分"), h("th", null, "成绩"), h("th", null, "用时"))),
-      tbody,
+      "div",
+      { class: "table-wrap" },
+      h(
+        "table",
+        { class: "history" },
+        h("thead", null, h("tr", null, h("th", null, "时间"), h("th", null, "游戏"), h("th", null, "得分"), h("th", null, "成绩"), h("th", null, "用时"))),
+        tbody,
+      ),
     ),
     status,
     h("div", { class: "reset-row" }, more),
@@ -283,23 +294,27 @@ export function renderRecords(root: HTMLElement, stale: () => boolean): void {
       one("ring-depth", "threshold"),
     ]);
     if (stale()) return;
-    hold.fill(trend([
-      { label: "集合保持", color: CYAN, points: toPoints(holdP) },
-      { label: "手动集合", color: WHITE, points: toPoints(manualP) },
-    ]));
-    range.fill(trend([
-      { label: "集合", color: CYAN, points: toPoints(bo, true) },
-      { label: "散开", color: RED, points: toPoints(bi, true) },
-    ]));
-    stereo.fill(trend([{ label: "立体视", color: WHITE, points: toPoints([...balls, ...hidden, ...ring].sort((a, b) => a.at - b.at), true) }], true));
+    hold.fill((w) =>
+      trend(w, [
+        { label: "集合保持", color: BLUE, points: toPoints(holdP) },
+        { label: "手动集合", color: GRAY, points: toPoints(manualP) },
+      ]),
+    );
+    range.fill((w) =>
+      trend(w, [
+        { label: "集合", color: BLUE, points: toPoints(bo, true) },
+        { label: "散开", color: ORANGE, points: toPoints(bi, true) },
+      ]),
+    );
+    stereo.fill((w) => trend(w, [{ label: "立体视", color: BLUE, points: toPoints([...balls, ...hidden, ...ring].sort((a, b) => a.at - b.at), true) }], true));
   };
 
   const empty = (all?.count ?? 0) === 0;
   root.append(
+    header("records"),
     h(
       "div",
       { class: "page narrow" },
-      header("records"),
       h("h1", { class: "page-title" }, "训练记录"),
       h("p", { class: "page-lede" }, "只和自己比。数值受屏幕、距离和当天状态影响，趋势比单次数值更有参考价值。"),
       tiles,
@@ -314,7 +329,7 @@ export function renderRecords(root: HTMLElement, stale: () => boolean): void {
   if (empty) return;
   void loadCharts().catch(() => {
     if (stale()) return;
-    for (const card of [hold, range, stereo]) card.fill(null);
+    for (const card of [hold, range, stereo]) card.fill(() => null);
   });
   void loadMore(true);
 }
