@@ -14,6 +14,18 @@ export function parseHash(hash: string): Route {
   };
 }
 
+/** 不需要登录就能看的页面 */
+const PUBLIC = new Set(["login", "register", "home"]);
+
+/**
+ * 没登录的人打开这个地址时要先去的登录页，登录后回到原来要去的页面。不用登录就返回 null。
+ * 根地址也算不用：没登录的人打开它看到的就是首页。
+ */
+export function loginRedirect(r: Route): string | null {
+  if (r.path === "/" || PUBLIC.has(r.segments[0])) return null;
+  return `#/login?next=${encodeURIComponent(r.path)}`;
+}
+
 export function navigate(to: string): void {
   const hash = to.startsWith("#") ? to : `#${to}`;
   if (location.hash === hash) {

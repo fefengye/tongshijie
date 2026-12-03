@@ -29,20 +29,29 @@ function seedOf(id: string): number {
   return s;
 }
 
-function card(def: GameDef, featured: boolean): HTMLElement {
-  const size = featured ? FEATURE : THUMB;
+/** 游戏卡片顶上的预览图：由游戏自己的代码现场画，和真实画面一致 */
+function gameThumb(def: GameDef, size: { w: number; h: number }): HTMLCanvasElement {
   // 用 2 倍分辨率出图，再由 CSS 缩进去，线条和文字更干净
   const eyes = makeAnaglyph("thumb-canvas", size.w, size.h, loadSettings(), 2);
   def.preview(eyes, size.w, size.h, new Rng(seedOf(def.id)));
-  const best = def.best ? now.bestOf(def.id, def.best.key, def.best.dir) : null;
+  return eyes.canvas;
+}
+
+/**
+ * 游戏卡片。opts 是给首页用的：href 是点进去的地址，go 是入口上的字；
+ * plain 表示不显示最好成绩和外隐斜的提示，那些是给已经开始练的人看的。
+ */
+export function card(def: GameDef, featured: boolean, opts: { href?: string; go?: string; plain?: boolean } = {}): HTMLElement {
+  const size = featured ? FEATURE : THUMB;
+  const best = !opts.plain && def.best ? now.bestOf(def.id, def.best.key, def.best.dir) : null;
   const search = `${def.name} ${def.en} ${def.blurb}`.toLowerCase();
   return h(
     "article",
     { class: `card${featured ? " featured" : ""}`, "data-cat": def.category, "data-search": search },
     h(
       "a",
-      { class: "card-link", href: `#/play/${def.id}` },
-      h("div", { class: "thumb" }, eyes.canvas),
+      { class: "card-link", href: opts.href ?? `#/play/${def.id}` },
+      h("div", { class: "thumb" }, gameThumb(def, size)),
       h(
         "div",
         { class: "card-body" },
@@ -51,18 +60,18 @@ function card(def: GameDef, featured: boolean): HTMLElement {
           "div",
           { class: "card-text" },
           h("p", { class: "blurb" }, def.blurb),
-          featured && def.tip ? h("p", { class: "card-tip" }, def.tip) : null,
+          !opts.plain && featured && def.tip ? h("p", { class: "card-tip" }, def.tip) : null,
           best !== null && def.best ? h("p", { class: "card-best" }, def.best.label, " ", h("b", null, def.best.format(best))) : null,
         ),
         // 底部一行只放两头的两个信息，窄卡片也放得下
-        h("div", { class: "card-meta" }, h("span", null, `约 ${fmtMinutes(def.seconds)}`), h("span", { class: "go" }, "开始 →")),
+        h("div", { class: "card-meta" }, h("span", null, `约 ${fmtMinutes(def.seconds)}`), h("span", { class: "go" }, opts.go ?? "开始 →")),
       ),
     ),
   );
 }
 
-/** 老虎慢慢进出笼子的小动画：戴上眼镜能看到它在笼子前后移动。放在"今天"卡片的顶上 */
-function heroDemo(settings: Settings): { canvas: HTMLCanvasElement; stop: () => void } {
+/** 老虎慢慢进出笼子的小动画：戴上眼镜能看到它在笼子前后移动。放在"今天"卡片的顶上，首页也用它 */
+export function heroDemo(settings: Settings): { canvas: HTMLCanvasElement; stop: () => void } {
   const w = 620;
   const hgt = 210;
   const eyes = makeAnaglyph("hero-canvas", w, hgt, settings, 2);
@@ -323,7 +332,7 @@ export function renderHub(root: HTMLElement): () => void {
 
   root.append(
     header(""),
-    h("div", { class: "page" }, notices(), hero, h("main", { class: "games" }, ...sections, h("p", { class: "empty" }, "没有匹配的游戏，换个关键词试试。")), footer()),
+    h("div", { class: "page" }, notices(), hero, h("main", { class: "games" }, ...sections, h("p", { class: "empty" }, "没有匹配的游戏，换个关键词试试。")), footer({ about: true })),
   );
   document.title = "眼睛练习 · 三级视训练";
   return demo.stop;

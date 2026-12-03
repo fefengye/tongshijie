@@ -121,7 +121,7 @@ export function glassesBody(): Array<Node | null> {
 }
 
 /**
- * 「本机设置」一节：观看距离和屏幕尺寸只跟这台设备有关，不跟账号走。
+ * 「本机设置」一节：观看距离、屏幕尺寸、训练时的声音和加油形象只跟这台设备有关，不跟账号走。
  */
 export function deviceBody(): Array<Node | null> {
   let s = loadSettings();
@@ -170,15 +170,28 @@ export function deviceBody(): Array<Node | null> {
   } }, "完成准备，回到大厅");
 
   const reset = h("button", { class: "btn danger", type: "button", onclick: () => {
-    if (!window.confirm("会清掉这台设备上的观看距离和屏幕尺寸。账号里的训练记录和眼镜设置不受影响。确定吗？")) return;
+    if (!window.confirm("会清掉这台设备上的观看距离和屏幕尺寸，并把声音和加油形象恢复成开启。账号里的训练记录和眼镜设置不受影响。确定吗？")) return;
     resetDeviceSettings();
     s = loadSettings();
     dist.value = String(s.distanceCm);
     distOut.textContent = `${Math.round(s.distanceCm)} cm`;
     ppc.value = String(s.pxPerCm);
+    soundSeg.set(s.sound);
+    mascotSeg.set(s.mascot);
     refreshDerived();
     status.ok("本机设置已恢复默认值");
   } }, "清空本机数据");
+
+  // ---- 训练时的声音和加油形象 ----
+  const onOff = (value: boolean, onPick: (v: boolean) => void) => segmented<boolean>([[true, "开"], [false, "关"]], value, onPick);
+  const soundSeg = onOff(s.sound, (v) => {
+    s = { ...s, sound: v };
+    saveSettings(s);
+  });
+  const mascotSeg = onOff(s.mascot, (v) => {
+    s = { ...s, mascot: v };
+    saveSettings(s);
+  });
 
   return [
     field("眼睛到屏幕的距离", h("div", { class: "range-row" }, dist, distOut), "用尺子量一下，以后每次都在差不多的位置练。距离变了，同样的画面对应的棱镜度也会变。"),
@@ -186,6 +199,8 @@ export function deviceBody(): Array<Node | null> {
     h("div", { class: "ruler-wrap" }, bar),
     field("每厘米的像素数", h("div", { class: "range-row" }, ppc, ppcOut, resetPpc)),
     derived,
+    field("训练时的声音", soundSeg, "答题的短音效和加油的语音。训练画面右上角的音符按钮就是这一个开关。"),
+    field("加油的形象", mascotSeg, "画布左边的形象，连对、升级、结束时会给你加油。屏幕不够宽时不显示。"),
     done,
     status.el,
     h("div", { class: "reset-row" }, reset),

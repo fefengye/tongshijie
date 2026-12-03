@@ -133,8 +133,9 @@ class FusionGame implements Game {
   private choose(n: number): void {
     const c = this.check;
     if (!c) return;
-    this.endCheck();
     if (n === c.digit) {
+      this.endCheck();
+      this.world.shell.note(true);
       this.passed++;
       this.checkIn = this.world.rng.range(8, 13);
       this.world.shell.toast("对，两只眼都在看", "ok");
@@ -143,8 +144,10 @@ class FusionGame implements Game {
     }
   }
 
+  /** 没答出来（时间到了）和答错都走这里，各算答错一次 */
   private failCheck(message: string): void {
     this.endCheck();
+    this.world.shell.note(false);
     this.checkIn = 6;
     this.amount = Math.max(2, this.amount - 5);
     this.holdTime = 0;

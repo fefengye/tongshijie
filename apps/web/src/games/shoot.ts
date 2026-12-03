@@ -83,6 +83,7 @@ class ShootGame implements Game {
 
   private hit(t: Target): void {
     const shell = this.world.shell;
+    shell.note(t.kind === "full");
     if (t.kind === "full") {
       t.state = "hit";
       this.hits++;

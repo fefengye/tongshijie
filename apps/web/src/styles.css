@@ -286,6 +286,7 @@ p {
   color: var(--muted);
   font-size: 15px;
   font-weight: 500;
+  white-space: nowrap;
   transition: background 0.15s, color 0.15s;
 }
 
@@ -308,6 +309,12 @@ p {
   color: var(--muted);
   font-size: var(--fs-13);
   line-height: 1.7;
+}
+
+.footer a {
+  color: var(--primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* 登录页的页脚不在 .page 里，单独收一下 */
@@ -824,27 +831,34 @@ input[type="range"].range::-moz-range-thumb {
   margin-bottom: var(--s-2);
 }
 
-.hero .lede {
+/* 说明文字和按钮：大厅首屏和首页首屏共用 */
+.hero .lede,
+.home-hero .lede {
   max-width: 30em;
   margin-top: var(--s-4);
   color: var(--muted);
   font-size: 17px;
 }
 
-.hero-actions {
+.hero-actions,
+.home-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
   margin-top: 28px;
 }
 
-/* 今天的卡片：顶部是红蓝演示图（黑底），下面是今天的进度 */
+/* 今天的卡片：顶部是红蓝演示图（黑底），下面是今天的进度。
+   首页首屏也放这张卡片，所以"摆在首屏右边的卡片区"这条只写在大厅的首屏里 */
 .today {
-  grid-area: card;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
+}
+
+.hero .today {
+  grid-area: card;
 }
 
 .today-demo {
@@ -1257,6 +1271,158 @@ input[type="range"].range::-moz-range-thumb {
   border: 0;
 }
 
+/* ---------- 首页：不用登录就能看的介绍页。整页浅色 ---------- */
+
+/* 首屏：左边是标题和按钮，右边是彩色吉祥物加红蓝演示图。
+   说明文字和按钮沿用大厅首屏的样式（.hero .lede、.hero-actions） */
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  column-gap: var(--s-16);
+  align-items: center;
+  padding-top: var(--s-12);
+}
+
+.home-hero h1 {
+  margin-top: var(--s-2);
+  font-size: var(--fs-40);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* 每一块标题下面的说明 */
+.home-section > .page-lede {
+  max-width: 44em;
+  margin-bottom: var(--s-8);
+}
+
+.home-demo-head {
+  display: grid;
+  place-items: center;
+  padding: var(--s-6) 0 var(--s-2);
+}
+
+/* 首屏下面的一行三格要点 */
+.home-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: var(--s-12);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.home-facts > div {
+  padding: var(--s-4) var(--s-6);
+  border-left: 1px solid var(--line);
+}
+
+.home-facts > div:first-child {
+  border-left: 0;
+}
+
+.home-facts b {
+  display: block;
+  font-size: var(--fs-18);
+  font-weight: 600;
+}
+
+.home-facts span {
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+/* 每一块内容上面一条细分隔线。顶栏吸顶时有 64 高，跳转过来时标题要露在它下面 */
+.home-section {
+  padding: var(--s-16) 0;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 80px;
+}
+
+.home-section > h2,
+.home-cta h2 {
+  margin-top: var(--s-2);
+  font-size: var(--fs-28);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.home-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-12);
+  margin-top: var(--s-8);
+}
+
+.home-two p,
+.home-need p,
+.home-steps p {
+  line-height: 1.8;
+}
+
+.home-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-8);
+  margin: var(--s-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-steps .num {
+  color: var(--primary-text);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-steps h3,
+.home-need h3 {
+  margin-top: var(--s-2);
+  font-size: var(--fs-18);
+  font-weight: 600;
+}
+
+.home-steps p,
+.home-need p {
+  margin-top: var(--s-2);
+  color: var(--muted);
+}
+
+.home-needs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-12);
+  margin-top: var(--s-8);
+}
+
+.home-need-icon {
+  display: block;
+}
+
+.home-faq {
+  max-width: 824px;
+  margin-top: var(--s-8);
+}
+
+/* 结尾的号召：左边是标题和按钮，右边是加油姿势的吉祥物 */
+.home-cta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-12);
+  padding: var(--s-16) 0;
+  border-top: 1px solid var(--line);
+}
+
+.home-fine {
+  margin-top: var(--s-4);
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
 /* ============================================================
    游戏页。保持深色：在这里把变量换成深色的一套，下面的规则照常写。
    训练画面本身永远是纯黑；开始前、暂停、结算的浮层也在这块里。
@@ -1489,6 +1655,149 @@ input[type="range"].range::-moz-range-thumb {
   background: #fff;
   color: var(--panel);
   font-weight: 600;
+}
+
+/* ---------- 游戏页：画布左边的加油形象 ---------- */
+
+/* 顶栏和底栏仍然通栏，中间一行分成加油形象和画布两格 */
+.game-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* 画布固定放在第二格：加油形象不显示时（关了开关，或屏幕不够宽）第一格是空的、宽度为 0，画布自然占满 */
+.game-body > .stage {
+  grid-column: 2;
+}
+
+.game-body > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+.game-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--s-2);
+  box-sizing: border-box;
+  width: 232px;
+  padding: var(--s-4) var(--s-4) var(--s-8);
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+.game-side[hidden] {
+  display: none;
+}
+
+/* 台词的气泡。不显示时看不见但占着位置，形象不会上下跳。
+   字号 14px 时 12 个字正好排成一行；更长的台词会折成两行，两行匀开，不会末尾孤零零剩一个字
+   （不支持 text-wrap: balance 的浏览器只是折得不好看） */
+.cheer-bubble {
+  margin: 0;
+  max-width: 200px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.cheer-bubble.show {
+  opacity: 1;
+}
+
+.cheer-stage {
+  position: relative;
+  flex: none;
+  width: 200px;
+  height: 200px;
+}
+
+/* 六个姿势的图片叠在一起，靠 data-pose 显示其中一个 */
+.cheer-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform-origin: 50% 90%;
+  transition: opacity 0.12s;
+  /* 去掉红、青两色并整体压暗：戴着眼镜时两只眼看到的形象才一样，在纯黑的画面旁也不刺眼 */
+  filter: grayscale(1) brightness(0.55);
+}
+
+.cheer-stage[data-pose="idle"] .pose-idle,
+.cheer-stage[data-pose="thumbs"] .pose-thumbs,
+.cheer-stage[data-pose="oops"] .pose-oops,
+.cheer-stage[data-pose="cheer"] .pose-cheer,
+.cheer-stage[data-pose="comfort"] .pose-comfort,
+.cheer-stage[data-pose="celebrate"] .pose-celebrate {
+  opacity: 1;
+}
+
+/* 等待作答时只有轻微的呼吸；小动作是点一下头；说话和庆祝时跳一跳 */
+.cheer-stage[data-pose="idle"] .pose-idle {
+  animation: cheer-breathe 3.2s ease-in-out infinite;
+}
+
+.cheer-stage[data-pose="thumbs"] .pose-thumbs,
+.cheer-stage[data-pose="oops"] .pose-oops {
+  animation: cheer-nod 0.5s ease 1;
+}
+
+.cheer-stage[data-pose="cheer"] .pose-cheer,
+.cheer-stage[data-pose="comfort"] .pose-comfort {
+  animation: cheer-bounce 0.5s ease 2;
+}
+
+.cheer-stage[data-pose="celebrate"] .pose-celebrate {
+  animation: cheer-bounce 0.5s ease 3;
+}
+
+/* 按着「按住」和暂停的时候一动不动，连呼吸都停 */
+.cheer-stage[data-still][data-pose] img {
+  animation: none;
+}
+
+@keyframes cheer-breathe {
+  50% {
+    transform: scale(1.015, 0.985);
+  }
+}
+
+@keyframes cheer-nod {
+  25% {
+    transform: rotate(-6deg);
+  }
+
+  75% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes cheer-bounce {
+  30% {
+    transform: translateY(-10px);
+  }
+
+  60% {
+    transform: scale(1.04, 0.96);
+  }
+}
+
+/* 关着声音时，静音按钮的音符上加一道删除线 */
+.sound-btn.off {
+  text-decoration: line-through;
 }
 
 /* ---------- 游戏页：训练画面（纯黑，不动） ---------- */
@@ -2645,6 +2954,50 @@ input[type="range"].range::-moz-range-thumb {
   }
 }
 
+/* 屏幕不够宽时放不下加油形象：这一栏不显示，画布保持原来的大小 */
+@media (max-width: 1099px) {
+  .game-side {
+    display: none;
+  }
+}
+
+/* 首页：再窄一点，首屏改成上下排 */
+@media (max-width: 1040px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 首页：窄屏上三格要点、两段说明、三个步骤、两样准备和结尾号召都改成单列 */
+@media (max-width: 740px) {
+  .home-facts,
+  .home-two,
+  .home-steps,
+  .home-needs,
+  .home-cta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-facts > div {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .home-facts > div:first-child {
+    border-top: 0;
+  }
+
+  .home-cta .mascot {
+    justify-self: center;
+  }
+
+  /* 这个宽度放不下首页顶栏里的五个入口：页内的三个跳转（anchor 类）不显示，往下滚就能看到；
+     只留登录和注册 */
+  .nav .anchor {
+    display: none;
+  }
+}
+
 /* 再窄（平板竖屏）：首屏改成上下排，筛选条排到"今天"卡片后面 */
 @media (max-width: 1040px) {
   .hero {
@@ -2774,9 +3127,15 @@ input[type="range"].range::-moz-range-thumb {
     gap: var(--s-2);
   }
 
+  /* 横排时标题栏占 190px 宽；改成竖排以后这条就成了高度，标题下面会空出一大块 */
+  .card.featured .card-lead {
+    flex: none;
+  }
+
   .card.featured .card-meta {
     flex-direction: row;
     align-items: center;
+    align-self: stretch;
     margin: var(--s-2) 0 0;
     padding-top: var(--s-3);
     border-top: 1px solid var(--line);

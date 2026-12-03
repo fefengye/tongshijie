@@ -62,6 +62,8 @@ export class TraceGame implements Game {
   /** 答对越多，同时要追踪的线越多 */
   private deal(w: number, h: number): void {
     const n = Math.min(6, 3 + Math.floor(this.correct / 4));
+    // 线变多了就是升了一档
+    if (n > this.maxLines) this.world.shell.levelUp();
     this.maxLines = Math.max(this.maxLines, n);
     this.puzzle = buildPuzzle(this.world.rng, w, h, n);
     this.flash = 0;
@@ -81,6 +83,7 @@ export class TraceGame implements Game {
     const ok = pick === this.puzzle.target;
     this.flash = ok ? 0.6 : 1.5;
     const shell = this.world.shell;
+    shell.note(ok);
     if (ok) {
       this.correct++;
       // 先按这一题的用时算加分，再把计时清零；反过来写加分就永远是满分

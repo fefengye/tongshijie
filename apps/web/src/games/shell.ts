@@ -1,11 +1,13 @@
 import { Anaglyph, eyeColor } from "../core/anaglyph";
 import { me } from "../core/auth";
+import { Cheer } from "../core/cheer";
 import { fmtClock, fmtMinutes } from "../core/format";
 import { currentPlan, nextStepOf, noteStep } from "../core/plans";
 import { recordSession } from "../core/recorder";
-import { geometryOf, type Settings } from "../core/settings";
+import { loadSettings, saveSettings, geometryOf, type Settings } from "../core/settings";
 import { Rng } from "../core/rng";
 import { h, inputRange } from "../ui/dom";
+import { CheerView } from "./cheerView";
 import { CATEGORY_NAMES, type Game, type GameDef, type GameWorld, type ResultRow } from "./types";
 
 export interface Hud {
@@ -28,7 +30,8 @@ const GAME_KEYS = [" ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
 /**
  * 一个游戏页面的外壳：画布、HUD、开始/暂停/结算浮层、输入。
- * 游戏本身只管 update / render 和自己的规则。
+ * 游戏本身只管 update / render 和自己的规则；训练时的加油形象和声音在 CheerView 里，
+ * 外壳只在作答、升级、暂停、结束这些时刻告诉它该做什么。
  */
 export class GameShell {
   readonly eyes: Anaglyph;
@@ -58,6 +61,10 @@ export class GameShell {
   private raf = 0;
   private timer = 0;
   private last = 0;
+  /** 加油的节奏：什么时候说话、说什么 */
+  private readonly cheer: Cheer;
+  /** 加油形象的界面：画布左边的一栏、静音按钮、放声音 */
+  private readonly cheerView: CheerView;
   private scoreValue = 0;
   private held = false;
   private toastTimer = 0;
@@ -81,20 +88,30 @@ export class GameShell {
     this.hudTime = h("span", { class: "hud-time" }, fmtClock(def.seconds));
     this.pauseBtn = h("button", { class: "icon-btn", type: "button", title: "暂停 (Esc)", "aria-label": "暂停" }, "Ⅱ");
     this.fsBtn = h("button", { class: "icon-btn", type: "button", title: "全屏", "aria-label": "全屏" }, "⛶");
+    this.cheer = new Cheer({ countStreaks: !def.hold });
+    // 静音按钮改的是本机设置里的声音开关，设置页里看到的是同一个。
+    // 存之前重新读一遍本机设置：别的标签页后来改过的项不会被这里盖掉
+    this.cheerView = new CheerView({
+      mascot: settings.mascot,
+      sound: settings.sound,
+      onToggleSound: (sound) => saveSettings({ ...loadSettings(), sound }),
+    });
     const header = h(
       "header",
       { class: "game-bar" },
       h("a", { class: "back", href: "#/", "aria-label": "返回大厅" }, "←"),
       h("div", { class: "game-title" }, h("b", null, def.name), h("span", null, CATEGORY_NAMES[def.category])),
       h("div", { class: "hud" }, this.hudLevel, this.hudScore, this.hudInfo, this.hudTime),
-      h("div", { class: "game-actions" }, this.pauseBtn, this.fsBtn),
+      h("div", { class: "game-actions" }, this.cheerView.soundBtn, this.pauseBtn, this.fsBtn),
     );
 
     this.hintText = h("span", { class: "hint-text" }, def.controls);
     this.controlsEl = h("div", { class: "hint-controls" });
     this.holdBtn = def.hold ? h("button", { class: "hold-btn", type: "button" }, "按住") : null;
     const footer = h("footer", { class: "hint-bar" }, this.hintText, this.controlsEl, this.holdBtn);
-    this.root = h("div", { class: "game" }, header, this.stage, footer);
+
+    // 顶栏和底栏通栏，中间一行是加油形象和画布
+    this.root = h("div", { class: "game" }, header, h("div", { class: "game-body" }, this.cheerView.side, this.stage), footer);
     host.append(this.root);
 
     this.world = {
@@ -202,6 +219,18 @@ export class GameShell {
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove("show"), 1500);
   }
 
+  /** 一次作答的结果。游戏在判定了对错的地方调用，加油形象据此做小动作、放音效，连对连错够了还会说一句 */
+  note(ok: boolean): void {
+    if (this.phase !== "playing" || this.countdown > 0) return;
+    this.cheerView.perform(this.cheer.answer(ok));
+  }
+
+  /** 难度提高了一档：加油形象会说一句升级台词 */
+  levelUp(): void {
+    if (this.phase !== "playing" || this.countdown > 0) return;
+    this.cheerView.perform(this.cheer.levelUp());
+  }
+
   /**
    * 结束并进入结算。游戏可以提前调用（算自然结束）。
    * 用户在暂停菜单里点"结束并结算"时 early 为 true：这一场会记下"提前结束"。
@@ -225,12 +254,16 @@ export class GameShell {
     // 今天的进度先补上，"下一项"才知道这一遍走完没有
     if (plan) noteStep(plan.id, plan.index, early);
     this.showResult(metrics, seconds, score, recorded?.uploaded ?? null);
+    // 结算画面上的庆祝要动起来，哪怕是从暂停里直接结束的
+    this.syncStill();
+    this.cheerView.perform(this.cheer.finish(early));
   }
 
   destroy(): void {
     cancelAnimationFrame(this.raf);
     window.clearTimeout(this.timer);
     this.observer.disconnect();
+    this.cheerView.destroy();
     for (const fn of this.cleanup) fn();
     this.root.remove();
   }
@@ -302,6 +335,9 @@ export class GameShell {
     this.showOverlay(null);
     this.game.onResize?.(this.world.w, this.world.h);
     this.game.render?.();
+    // 点「开始训练」是浏览器认可的一次点击，趁现在把声音打开，之后不是由点击触发的音才放得出来
+    this.cheerView.unlock();
+    this.cheerView.perform(this.cheer.start());
     this.last = performance.now();
     this.arm();
   }
@@ -344,6 +380,9 @@ export class GameShell {
     this.phase = "paused";
     this.setHeld(false);
     this.countEl.classList.remove("show");
+    this.cheer.pause();
+    this.syncStill();
+    this.cheerView.quiet();
     this.showOverlay(
       h(
         "div",
@@ -363,6 +402,8 @@ export class GameShell {
   private resume(): void {
     if (this.phase !== "paused") return;
     this.phase = "playing";
+    this.cheer.resume();
+    this.syncStill();
     this.showOverlay(null);
     this.last = performance.now();
   }
@@ -418,6 +459,14 @@ export class GameShell {
     return { id, name: this.opts.planNames?.[id] ?? id, plan: p.id, step, again: step <= p.index };
   }
 
+  // ---------- 加油形象和声音 ----------
+
+  /** 把加油调度给出的动作演出来：换姿势、放音效、说台词 */
+  /** 按着「按住」或者暂停的时候，形象一动不动，连呼吸都停 */
+  private syncStill(): void {
+    this.cheerView.setStill(this.held || this.phase === "paused");
+  }
+
   // ---------- 输入 ----------
 
   private dispatchPointer(e: PointerEvent, kind: "down" | "up" | "move"): void {
@@ -447,6 +496,11 @@ export class GameShell {
     this.held = held;
     this.holdBtn?.classList.toggle("active", held);
     this.game?.onHold?.(held);
+    const action = this.cheer.hold(held);
+    this.syncStill();
+    // 按住 = "现在是单一清晰的"，正在对眼：正在说的台词、还在响的音效立刻停，直到松开
+    if (held) this.cheerView.quiet();
+    else this.cheerView.perform(action);
   }
 
   private async toggleFullscreen(): Promise<void> {

@@ -3,8 +3,13 @@ import { ApiError, messageOf } from "../core/api";
 import { h } from "./dom";
 import { mascot } from "./mascot";
 
-/** 一组互斥的按钮（单选）。initial 为 null 时一个都不选 */
-export function segmented<T>(options: ReadonlyArray<readonly [T, string]>, initial: T | null, onPick: (v: T) => void): HTMLElement {
+/** 一组互斥的按钮（单选）。set 用来在程序里改选中项（比如恢复默认值之后） */
+export interface Segmented<T> extends HTMLElement {
+  set(value: T | null): void;
+}
+
+/** initial 为 null 时一个都不选 */
+export function segmented<T>(options: ReadonlyArray<readonly [T, string]>, initial: T | null, onPick: (v: T) => void): Segmented<T> {
   const buttons = options.map(([v, label]) =>
     h("button", {
       class: "seg",
@@ -24,7 +29,7 @@ export function segmented<T>(options: ReadonlyArray<readonly [T, string]>, initi
     });
   };
   set(initial);
-  return h("div", { class: "segmented", role: "radiogroup" }, ...buttons);
+  return Object.assign(h("div", { class: "segmented", role: "radiogroup" }, ...buttons), { set });
 }
 
 /** 设置页里的一节：一个小标题，下面是若干表单或操作 */

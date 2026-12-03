@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 60 1024 1024" width="1024" height="1024" fill="none" role="img" aria-label="哎呀">
+  <title>哎呀</title>
+  <!--
+    产品形象的一个姿势。头、脸、衣服沿用 mascot.svg，只换了手臂、表情和小符号。
+    眼镜左右与站点默认设置一致：左眼看红色（settings.redEye = "left"）。
+    训练画面里显示时由样式去色压暗（filter: grayscale(1) brightness(.55)），所以这里保留原色。
+  -->
+  <defs>
+    <linearGradient id="skin" gradientUnits="userSpaceOnUse" x1="512" y1="200" x2="512" y2="600">
+      <stop offset="0" stop-color="#ffe9d6" />
+      <stop offset="1" stop-color="#f9cfb0" />
+    </linearGradient>
+    <linearGradient id="hair" gradientUnits="userSpaceOnUse" x1="512" y1="176" x2="512" y2="345">
+      <stop offset="0" stop-color="#7d5642" />
+      <stop offset="1" stop-color="#55382b" />
+    </linearGradient>
+    <linearGradient id="hoodie" gradientUnits="userSpaceOnUse" x1="512" y1="560" x2="512" y2="800">
+      <stop offset="0" stop-color="#9edcff" />
+      <stop offset="1" stop-color="#63b9f6" />
+    </linearGradient>
+    <linearGradient id="shorts" gradientUnits="userSpaceOnUse" x1="512" y1="780" x2="512" y2="860">
+      <stop offset="0" stop-color="#4a8aee" />
+      <stop offset="1" stop-color="#3568cf" />
+    </linearGradient>
+    <linearGradient id="lens-r" gradientUnits="userSpaceOnUse" x1="380" y1="370" x2="450" y2="500">
+      <stop offset="0" stop-color="#ffc2bd" />
+      <stop offset="1" stop-color="#ff5a50" />
+    </linearGradient>
+    <linearGradient id="lens-c" gradientUnits="userSpaceOnUse" x1="568" y1="370" x2="638" y2="500">
+      <stop offset="0" stop-color="#c9f6fb" />
+      <stop offset="1" stop-color="#3fd8ee" />
+    </linearGradient>
+    <clipPath id="mouth-clip">
+      <path d="M472 506 Q512 518 552 506 Q550 554 512 560 Q474 554 472 506 Z" />
+    </clipPath>
+    <clipPath id="mouth-big-clip">
+      <path d="M462 502 Q512 514 562 502 Q560 566 512 572 Q464 566 462 502 Z" />
+    </clipPath>
+    <clipPath id="lens-r-clip">
+      <circle cx="418" cy="432" r="70" />
+    </clipPath>
+    <clipPath id="lens-c-clip">
+      <circle cx="606" cy="432" r="70" />
+    </clipPath>
+    <clipPath id="shoe-l-clip">
+      <path d="M372 934 C372 912 386 898 410 897 C446 895 478 908 486 928 C490 940 484 952 470 953 L388 953 C376 953 372 946 372 934 Z" />
+    </clipPath>
+    <clipPath id="shoe-r-clip">
+      <path d="M652 934 C652 912 638 898 614 897 C578 895 546 908 538 928 C534 940 540 952 554 953 L636 953 C648 953 652 946 652 934 Z" />
+    </clipPath>
+  </defs>
+
+  <g stroke="#1e2a5e" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+    <!-- 地面阴影 -->
+    <ellipse cx="512" cy="964" rx="215" ry="22" fill="#1e2a5e" opacity="0.14" stroke="none" />
+
+    <!-- 腿（粗描边画出胶囊形） -->
+    <path d="M432 840 L432 906" stroke-width="76" />
+    <path d="M432 840 L432 906" stroke="#ffe0c4" stroke-width="54" />
+    <path d="M592 840 L592 906" stroke-width="76" />
+    <path d="M592 840 L592 906" stroke="#ffe0c4" stroke-width="54" />
+
+    <!-- 鞋 -->
+    <path d="M372 934 C372 912 386 898 410 897 C446 895 478 908 486 928 C490 940 484 952 470 953 L388 953 C376 953 372 946 372 934 Z" fill="#ffffff" />
+    <rect x="372" y="938" width="116" height="16" fill="#bfe9f7" stroke="none" clip-path="url(#shoe-l-clip)" />
+    <path d="M400 920 Q424 912 448 922" stroke-width="5" opacity="0.45" />
+    <path d="M392 934 Q412 920 438 924" stroke="#3fd8ee" stroke-width="7" />
+    <path d="M652 934 C652 912 638 898 614 897 C578 895 546 908 538 928 C534 940 540 952 554 953 L636 953 C648 953 652 946 652 934 Z" fill="#ffffff" />
+    <rect x="536" y="938" width="116" height="16" fill="#bfe9f7" stroke="none" clip-path="url(#shoe-r-clip)" />
+    <path d="M624 920 Q600 912 576 922" stroke-width="5" opacity="0.45" />
+    <path d="M632 934 Q612 920 586 924" stroke="#3fd8ee" stroke-width="7" />
+
+    <!-- 短裤 -->
+    <path
+      d="M374 786 L650 786 C658 810 654 838 642 852 C612 859 580 859 552 855 C546 844 540 834 512 832 C484 834 478 844 472 855 C444 859 412 859 382 852 C370 838 366 810 374 786 Z"
+      fill="url(#shorts)" />
+
+    <!-- 脖子（下半截被卫衣盖住） -->
+    <rect x="480" y="560" width="64" height="110" rx="16" fill="#f3c4a4" />
+
+
+    <!-- 卫衣：躯干和两只袖子共用一圈外轮廓 -->
+    <path d="M384 598 C412 626 452 648 512 648 C572 648 612 626 640 598 C668 620 682 680 682 760 C682 786 670 794 646 796 L378 796 C354 794 342 786 342 760 C342 680 356 620 384 598 Z" fill="#1e2a5e" />
+    <path d="M392 640 L296 566" stroke-width="105" />
+    <path d="M632 640 L728 566" stroke-width="105" />
+    <path d="M384 598 C412 626 452 648 512 648 C572 648 612 626 640 598 C668 620 682 680 682 760 C682 786 670 794 646 796 L378 796 C354 794 342 786 342 760 C342 680 356 620 384 598 Z" fill="url(#hoodie)" stroke="none" />
+    <!-- 领口（袖子画上去后两端会被袖子挡住） -->
+    <path d="M384 598 C412 626 452 648 512 648 C572 648 612 626 640 598" />
+    <path d="M392 640 L296 566" stroke="url(#hoodie)" stroke-width="94" />
+    <path d="M632 640 L728 566" stroke="url(#hoodie)" stroke-width="94" />
+
+    <!-- 帽绳 -->
+    <path d="M470 640 L464 684 M554 640 L560 684" stroke-width="16" />
+    <path d="M470 640 L464 684 M554 640 L560 684" stroke="#ffffff" stroke-width="8" />
+    <!-- 胸口标志：两个圆各代表一只眼，重叠处是双眼合像 -->
+    <circle cx="495" cy="736" r="28" fill="#ff5a50" stroke="#ffffff" stroke-width="6" />
+    <circle cx="529" cy="736" r="28" fill="#3fd8ee" stroke="#ffffff" stroke-width="6" />
+    <path d="M512 713.8 A28 28 0 0 0 512 758.2 A28 28 0 0 0 512 713.8 Z" fill="#f4fcff" stroke="none" />
+
+    <path d="M684 739 C702 729 728 735 738 751 C748 769 742 791 722 797 C702 803 678 795 674 777 C671 763 674 747 684 739 Z" fill="#ffe3c9" transform="translate(-428 -226)" />
+    <path d="M684 739 C702 729 728 735 738 751 C748 769 742 791 722 797 C702 803 678 795 674 777 C671 763 674 747 684 739 Z" fill="#ffe3c9" transform="translate(40 -226)" />
+    <!-- 脸 -->
+    <path
+      d="M294 400 C294 250 390 200 512 200 C634 200 730 250 730 400 C730 540 640 598 512 598 C384 598 294 540 294 400 Z"
+      fill="url(#skin)" />
+
+    <!-- 头发：学生短发。外轮廓贴着头型，两侧收到耳朵上方，发际线是一排平齐的短刘海 -->
+    <path
+      d="M275 400 C275 276.3 381.1 176 512 176 C642.9 176 749 276.3 749 400 L730 400 C730 374 726.6 350 722 328 C710 334 690 338 672 338 C660 338 650 334 644 328 C638 334 628 338 616 338 C604 338 592 334 578 328 C566 337 546 340 512 340 C478 340 458 337 446 328 C432 334 420 338 408 338 C396 338 386 334 380 328 C374 334 364 338 352 338 C334 338 314 334 302 328 C297.4 350 294 374 294 400 Z"
+      fill="url(#hair)" />
+    <path d="M396 246 C438 214 498 202 544 208" stroke="#a0785f" stroke-width="12" opacity="0.9" />
+    <path d="M588 216 C610 224 628 238 640 254" stroke="#a0785f" stroke-width="10" opacity="0.9" />
+
+    <!-- 眼镜腿（压在头发上，末端塞到耳朵后面） -->
+    <path d="M343 420 L298 432" stroke="#ff5a50" stroke-width="14" />
+    <path d="M679 420 L726 432" stroke="#3fd8ee" stroke-width="14" />
+
+    <!-- 耳朵 -->
+    <ellipse cx="290" cy="436" rx="25" ry="34" fill="#ffe0c4" />
+    <path d="M294 424 Q300 436 292 448" stroke-width="5" opacity="0.5" />
+    <ellipse cx="734" cy="436" rx="25" ry="34" fill="#ffe0c4" />
+    <path d="M730 424 Q724 436 732 448" stroke-width="5" opacity="0.5" />
+
+    <!-- 眼镜：左红右青，镜框颜色跟镜片走 -->
+    <circle cx="418" cy="432" r="70" fill="url(#lens-r)" opacity="0.84" stroke="none" />
+    <circle cx="606" cy="432" r="70" fill="url(#lens-c)" opacity="0.84" stroke="none" />
+    <circle cx="418" cy="432" r="76" stroke="#ff5a50" stroke-width="18" />
+    <circle cx="606" cy="432" r="76" stroke="#3fd8ee" stroke-width="18" />
+    <path d="M492 420 Q512 396 532 420" stroke="#3fd8ee" stroke-width="16" />
+    <path d="M346.6 406 A76 76 0 0 1 392 360.6" stroke="#ffffff" stroke-width="6" opacity="0.7" />
+    <path d="M534.6 406 A76 76 0 0 1 580 360.6" stroke="#ffffff" stroke-width="6" opacity="0.7" />
+
+    <!-- 腮红 -->
+    <ellipse cx="346" cy="494" rx="25" ry="16" fill="#ff9aa8" opacity="0.75" stroke="none" />
+    <ellipse cx="678" cy="494" rx="25" ry="16" fill="#ff9aa8" opacity="0.75" stroke="none" />
+
+    <circle cx="418" cy="440" r="13" fill="#1e2a5e" stroke="none" />
+    <circle cx="606" cy="440" r="13" fill="#1e2a5e" stroke="none" />
+    <path d="M505 474 Q512 484 519 474" stroke-width="7" />
+    <path d="M484 532 Q498 520 512 532 Q526 544 540 532" stroke-width="9" />
+    <!-- 镜片高光 -->
+    <ellipse cx="394" cy="408" rx="22" ry="12" fill="#ffffff" opacity="0.55" stroke="none" clip-path="url(#lens-r-clip)" transform="rotate(-32 394 408)" />
+    <ellipse cx="582" cy="408" rx="22" ry="12" fill="#ffffff" opacity="0.55" stroke="none" clip-path="url(#lens-c-clip)" transform="rotate(-32 582 408)" />
+    <!-- 汗滴 -->
+    <path d="M792 250 C806 278 818 296 818 314 A26 26 0 1 1 766 314 C766 296 778 278 792 250 Z" fill="#8fd9f2" stroke-width="8" />
+  </g>
+</svg>

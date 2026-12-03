@@ -3,6 +3,20 @@ import { footer, header } from "./layout";
 
 const link = (href: string, label: string) => h("a", { href }, label);
 
+/** 常见问题。首页也用这五条，改了两边都会变 */
+export const GUIDE_FAQ: ReadonlyArray<readonly [string, string]> = [
+  ["只看得到一种颜色", "眼镜没戴好，或者设置里「红色镜片戴在哪只眼前」选反了。也可能是屏幕太亮、另一种颜色被冲淡，压暗一点再试。"],
+  ["某个游戏始终做不了", "退一档：先练同一类里更简单的，或者缩短时长。立体视显示「未测出」时，先练一两周同时视和融合再来。"],
+  ["头晕、头痛、恶心", "立刻停止并休息，下次减量。反复出现就暂停训练，去就诊。"],
+  ["数值和医院测的不一样", "这里的棱镜度和立体视锐都是估算值，依赖屏幕和距离，只用来自我比较，不能当检查结果。"],
+  ["有光敏性癫痫史", "随机点画面不适合，使用前请先咨询医生。"],
+];
+
+/** 把一组问答排成可以点开的折叠块 */
+export function faqList(items: ReadonlyArray<readonly [string, string]>): HTMLElement {
+  return h("div", { class: "faq" }, ...items.map(([q, a]) => h("details", null, h("summary", null, q), h("p", null, a))));
+}
+
 function block(title: string, ...body: Child[]): HTMLElement {
   return h("section", null, h("h2", null, title), ...body);
 }
@@ -44,19 +58,7 @@ export function renderGuide(root: HTMLElement): void {
       ),
       block(
         "常见问题",
-        h(
-          "div",
-          { class: "faq" },
-          ...(
-            [
-              ["只看得到一种颜色", "眼镜没戴好，或者设置里「红色镜片戴在哪只眼前」选反了。也可能是屏幕太亮、另一种颜色被冲淡，压暗一点再试。"],
-              ["某个游戏始终做不了", "退一档：先练同一类里更简单的，或者缩短时长。立体视显示「未测出」时，先练一两周同时视和融合再来。"],
-              ["头晕、头痛、恶心", "立刻停止并休息，下次减量。反复出现就暂停训练，去就诊。"],
-              ["数值和医院测的不一样", "这里的棱镜度和立体视锐都是估算值，依赖屏幕和距离，只用来自我比较，不能当检查结果。"],
-              ["有光敏性癫痫史", "随机点画面不适合，使用前请先咨询医生。"],
-            ] as const
-          ).map(([q, a]) => h("details", null, h("summary", null, q), h("p", null, a))),
-        ),
+        faqList(GUIDE_FAQ),
       ),
       h(
         "section",

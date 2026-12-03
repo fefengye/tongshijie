@@ -5,7 +5,7 @@ import type { GameWorld } from "./types";
 
 /** 答一道题：先看 20 秒，再依次试 A、B、C，返回答对时加的分 */
 function scoreOfSlowAnswer(): number {
-  const shell = { score: 0, setHud() {}, toast() {} };
+  const shell = { score: 0, setHud() {}, toast() {}, note() {}, levelUp() {} };
   const game = new TraceGame({ shell, rng: new Rng(7), w: 800, h: 500 } as unknown as GameWorld);
   game.onResize(800, 500);
   for (let i = 0; i < 40; i++) game.update(0.5);

@@ -16,6 +16,10 @@ export interface Settings {
   distanceCm: number;
   /** 是否完成过准备向导 */
   ready: boolean;
+  /** 训练时的声音：短音效和加油台词 */
+  sound: boolean;
+  /** 训练时在画布旁边显示加油的形象 */
+  mascot: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -25,6 +29,8 @@ export const DEFAULT_SETTINGS: Settings = {
   pxPerCm: DEFAULT_PX_PER_CM,
   distanceCm: 50,
   ready: false,
+  sound: true,
+  mascot: true,
 };
 
 const KEY = "eye-exercise/settings/v1";
@@ -63,6 +69,9 @@ export function loadSettings(storage: Readable = localStorage): Settings {
     pxPerCm: num(r.pxPerCm, d.pxPerCm, 10, 200),
     distanceCm: num(r.distanceCm, d.distanceCm, 20, 150),
     ready: r.ready === true,
+    // 只有明确存了 false 才算关着；旧版本存的数据里没有这两项，按默认的开启处理
+    sound: r.sound !== false,
+    mascot: r.mascot !== false,
   };
 }
 
@@ -79,6 +88,7 @@ export function saveSettings(s: Settings, storage: Writable = localStorage): voi
  * 眼镜相关的三项——红色镜片在哪只眼前、镜片类型、两眼亮度——跟着账号走，
  * 权威版本在服务器上，这里存的是它的镜像，游戏渲染时同步读的就是它。
  * 观看距离、尺子校准、是否完成准备是跟设备走的，只存在本机。
+ * 训练时的声音和加油形象也是本机的：有没有外放、在不在安静的环境、谁在这台设备上练，都只和这台设备有关。
  */
 
 /** 把账号上的眼镜设置写进本机设置，设备相关的字段保持不变 */

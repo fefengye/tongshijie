@@ -72,8 +72,10 @@ export abstract class StereoGame implements Game {
     this.lock = PAUSE_AFTER + this.reveal;
     const shell = this.world.shell;
     this.dirty = true;
+    shell.note(ok);
     if (ok) {
-      this.stair.correct();
+      // 视差降了一档就是变难了
+      if (this.stair.correct() === "down") shell.levelUp();
       this.correct++;
       this.wrongStreak = 0;
       shell.score += 10;

@@ -1,11 +1,12 @@
 import "./styles.css";
 import { afterSignIn, boot, me, onAuthChange } from "./core/auth";
 import { flushOutbox } from "./core/recorder";
-import { navigate, onRoute, parseHash, type Route } from "./core/router";
+import { loginRedirect, navigate, onRoute, parseHash, type Route } from "./core/router";
 import { renderLogin, renderRegister, safeNext } from "./ui/authPages";
 import { renderAccount } from "./ui/accountPage";
 import { renderGame } from "./ui/gamePage";
 import { renderGuide } from "./ui/guidePage";
+import { renderHome } from "./ui/homePage";
 import { renderHub } from "./ui/hub";
 import { renderOffline } from "./ui/offline";
 import { renderPlanPage } from "./ui/planPage";
@@ -31,15 +32,17 @@ function mount(render: (root: HTMLElement, stale: () => boolean) => (() => void)
   window.scrollTo(0, 0);
 }
 
-/** 不需要登录就能看的页面 */
-const PUBLIC = new Set(["login", "register"]);
-
 function route(r: Route): void {
   const [head, id] = r.segments;
-  const isPublic = PUBLIC.has(head);
   // 没登录的一律先去登录，登录后回到原来要去的页面；已登录的访问登录页则直接回大厅或指定页面
-  if (!me() && !isPublic) return navigate(`#/login?next=${encodeURIComponent(r.path)}`);
-  if (me() && isPublic) return navigate(safeNext(r.query.get("next")));
+  if (!me()) {
+    const to = loginRedirect(r);
+    if (to) return navigate(to);
+  }
+  if (me() && (head === "login" || head === "register")) return navigate(safeNext(r.query.get("next")));
+
+  // 根地址：已经登录的直接进大厅，没登录的看到首页。首页自己也有地址，登录了也能回来看
+  if (head === "home" || (r.path === "/" && !me())) return mount((root, stale) => renderHome(root, stale));
 
   if (head === "login") return mount((root) => renderLogin(root, r.query));
   if (head === "register") return mount((root, stale) => void renderRegister(root, r.query, stale));
