@@ -45,7 +45,7 @@ function buildPuzzle(rng: Rng, w: number, h: number, n: number): Puzzle {
   return { tracks, target: rng.int(0, n - 1), ends: tracks.map((t) => t[t.length - 1].p1.y) };
 }
 
-class TraceGame implements Game {
+export class TraceGame implements Game {
   private puzzle: Puzzle = { tracks: [], target: 0, ends: [] };
   private correct = 0;
   private wrong = 0;
@@ -83,8 +83,9 @@ class TraceGame implements Game {
     const shell = this.world.shell;
     if (ok) {
       this.correct++;
-      this.time = 0;
+      // 先按这一题的用时算加分，再把计时清零；反过来写加分就永远是满分
       shell.score += 10 + Math.max(0, Math.round(10 - this.time / 2));
+      this.time = 0;
       shell.toast("对了", "ok");
     } else {
       this.wrong++;
