@@ -215,8 +215,9 @@
     @apply mt-1 text-16 text-muted-foreground;
   }
 
-  /* 平板两列（上图下文），1024 起还是两列但改成左图右文，1536 起三列 */
-  .grid {
+  /* 平板两列（上图下文），1024 起还是两列但改成左图右文，1536 起三列。
+     类名 grid 和 Tailwind 的工具类 grid 重名（框架组件到处在用），所以只在大厅里生效，大厅挂在 .legacy-root 下 */
+  .legacy-root .grid {
     @apply grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3 2xl:grid-flow-dense 2xl:gap-6;
   }
 
@@ -239,7 +240,7 @@
   }
 
   /* 有 5 个游戏的分类（三列时）：最后一张横向占两格，把最后一行补满 */
-  .grid > .card:nth-child(5):last-child {
+  .legacy-root .grid > .card:nth-child(5):last-child {
     @apply 2xl:col-span-2;
   }
 

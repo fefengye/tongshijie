@@ -33,7 +33,8 @@ const delegatedProps = reactiveOmit(props, 'class', 'toastOptions')
     }"
     :toast-options="props.toastOptions ?? {
       classes: {
-        toast: 'rounded-2xl',
+        // 它自带的样式写在单独的一层里（见 styles.css），这里的工具类盖得过去：全站最小 16
+        toast: 'rounded-2xl text-base',
       },
     }"
     v-bind="delegatedProps"

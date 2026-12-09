@@ -14,11 +14,15 @@
    决策和取舍见 docs/adr/0006、0009。
    ============================================================ */
 
+/* 浮动提示（vue-sonner）自带一份样式，放进单独的一层、排在工具类前面：不改层级的话它写在所有层之外，页面里的类盖不过它 */
+@layer theme, base, vendor, components, utilities;
+
 @import "tailwindcss";
 @import "./styles/layout.css";
 @import "./styles/components.css";
 @import "./styles/pages.css";
 @import "./styles/game.css";
+@import "vue-sonner/style.css" layer(vendor);
 /* shadcn-vue 的基础样式：只增加变体和工具类（进出场动画、滚动渐隐），不改任何已有的规则 */
 @import "tw-animate-css";
 @import "shadcn-vue/tailwind.css";
@@ -118,13 +122,51 @@
   /* ---------- 框架组件（shadcn-vue）要用的变量 ----------
      只补上面没有的名字，已有的（背景、主色、圆角……）一个都没动，旧页面的值不变。
      Vue 页面这一层自己的取值写在下面 .ui 里。 */
-  /* 框架组件按它的习惯写了 xs / sm / base 三档小字，这里都归到 16：全站最小 16 */
+  /* 框架组件按它的习惯写了 xs / sm / base 三档小字，这里都归到 16：全站最小 16。
+     它还会写 lg 及以上的标题字号，取值仍按上面的 8 像素倍数档 */
   --text-xs: 1rem;
   --text-xs--line-height: 1.5;
   --text-sm: 1rem;
   --text-sm--line-height: 1.5;
   --text-base: 1rem;
   --text-base--line-height: 1.5;
+  --text-lg: 1.5rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 2rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1.15;
+  --text-5xl: 3.5rem;
+  --text-5xl--line-height: 1.15;
+  --text-6xl: 4rem;
+  --text-6xl--line-height: 1.1;
+
+  /* 框架组件的弹窗、下拉靠 Tailwind 默认的这几档宽度限宽（max-w-sm、sm:max-w-lg……）。
+     前面 --container-*: initial 把默认值清掉了，写着的限宽会悄悄不生效，这里按默认值补回来；旧页面不用这几档 */
+  --container-3xs: 16rem;
+  --container-2xs: 18rem;
+  --container-xs: 20rem;
+  --container-sm: 24rem;
+  --container-md: 28rem;
+  --container-lg: 32rem;
+  --container-xl: 36rem;
+  --container-2xl: 42rem;
+  --container-3xl: 48rem;
+  --container-4xl: 56rem;
+  --container-5xl: 64rem;
+  --container-6xl: 72rem;
+  --container-7xl: 80rem;
+
+  /* 同理，框架组件的下拉、提示泡用的阴影档位（shadow-sm 上面已有，取值和默认的差不多） */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
 
   --radius-3xl: 2rem;
   --radius-4xl: 2.5rem;
