@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vitest/config";
 
@@ -7,6 +8,7 @@ const version: string = JSON.parse(readFileSync(new URL("./package.json", import
 export default defineConfig({
   // 用相对路径引用资源，部署在域名根目录或子目录下都能用
   base: "./",
+  plugins: [tailwindcss()],
   define: { "import.meta.env.APP_VERSION": JSON.stringify(version) },
   server: {
     // 开发时页面由 Vite 提供，接口转给服务端（pnpm dev 会把两个都起来）

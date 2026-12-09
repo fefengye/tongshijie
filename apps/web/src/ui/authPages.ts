@@ -17,7 +17,7 @@ export function renderLogin(root: HTMLElement, query: URLSearchParams): void {
   const password = textField({ name: "password", label: "密码", type: "password", autoComplete: "current-password" });
   const fields: Fields = { email, password };
   const status = note();
-  const btn = h("button", { class: "btn primary", type: "submit" }, "登录");
+  const btn = h("button", { class: "btn primary block", type: "submit" }, "登录");
 
   const form = h(
     "form",
@@ -76,7 +76,7 @@ export async function renderRegister(root: HTMLElement, query: URLSearchParams, 
     : null;
   const fields: Fields = inviteCode ? { email, password, inviteCode } : { email, password };
   const status = note();
-  const btn = h("button", { class: "btn primary", type: "submit" }, "注册");
+  const btn = h("button", { class: "btn primary block", type: "submit" }, "注册");
 
   const form = h(
     "form",

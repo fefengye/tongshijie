@@ -99,7 +99,7 @@ function activePlan(cur: CurrentPlan): HTMLElement[] {
   const calendar = calendarPanel(plan.id);
   void calendar.load();
 
-  const historyHost = h("div");
+  const historyHost = h("div", { class: "stack" });
   void renderHistory(historyHost);
 
   return [
@@ -144,7 +144,7 @@ async function noActivePlan(host: HTMLElement, stale: () => boolean, notice: Nod
     : null;
 
   const initial: PlanInput = last ? toInput(last) : DEFAULT_PLAN;
-  const historyHost = h("div");
+  const historyHost = h("div", { class: "stack" });
   const blocks: Node[] = [...notice];
   if (lastBlock) blocks.push(lastBlock);
   blocks.push(
@@ -210,7 +210,7 @@ async function renderHistory(host: HTMLElement): Promise<void> {
 
 export function renderPlanPage(root: HTMLElement, stale: () => boolean): void {
   const cur = currentPlan();
-  const body = h("div");
+  const body = h("div", { class: "stack" });
   root.append(
     header("plan"),
     h(

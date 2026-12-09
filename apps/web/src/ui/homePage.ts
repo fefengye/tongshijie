@@ -20,7 +20,7 @@ const FIRST_FAQ: ReadonlyArray<readonly [string, string]> = [
 
 /** 「需要准备什么」下面的小图标，蓝色线描。文件在 apps/web/public/icons/ 下，只是装饰 */
 const needIcon = (file: string) =>
-  h("img", { class: "home-need-icon", src: `${import.meta.env.BASE_URL}icons/${file}`, width: 32, height: 32, alt: "", "aria-hidden": "true" });
+  h("img", { class: "home-need-icon", src: `${import.meta.env.BASE_URL}icons/${file}`, width: 48, height: 48, alt: "", "aria-hidden": "true" });
 
 /** 首页的顶栏：站标、三个页内跳转、登录和注册（已经登录的只有一个「进入大厅」）。
  *  页内跳转带着 anchor 类：窄屏的顶栏放不下它们，样式里会收起来 */
@@ -95,7 +95,7 @@ export function renderHome(root: HTMLElement, stale: () => boolean): () => void 
     h(
       "aside",
       { class: "today" },
-      h("div", { class: "home-demo-head" }, mascot(150, "mascot-hero")),
+      h("div", { class: "home-demo-head" }, mascot(160, "mascot-hero")),
       h("div", { class: "today-demo" }, demo.canvas, h("p", { class: "demo-cap" }, "戴上眼镜看：老虎会在笼子里外移动")),
     ),
   );
@@ -182,7 +182,7 @@ export function renderHome(root: HTMLElement, stale: () => boolean): () => void 
       actions(),
       h("p", { class: "home-fine" }, DISCLAIMER),
     ),
-    mascot(220, "mascot-home-cta", "mascot-cheer-sticker.svg"),
+    mascot(224, "mascot-home-cta", "mascot-cheer-sticker.svg"),
   );
 
   root.append(

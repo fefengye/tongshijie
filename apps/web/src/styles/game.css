@@ -1,0 +1,392 @@
+/* ============================================================
+   游戏页。整页固定，占满一屏。
+   训练画面本身永远是纯黑；顶栏、底栏和开始前、暂停、结算的浮层是深色的：
+   在这里把变量换成深色的一套，下面照常用它们。
+   ============================================================ */
+
+@layer components {
+  .game {
+    color-scheme: dark;
+    --color-background: #000000;
+    --color-card: #1b1c1f;
+    --color-secondary: #26282d;
+    --color-muted: #26282d;
+    --color-border: #303237;
+    --color-input: #4a4d54;
+    --color-foreground: #ffffff;
+    --color-muted-foreground: #b9bdc4;
+    --color-faint: #858a93;
+    --color-primary-hover: #2b6ef0;
+    --color-accent: rgb(59 130 246 / 0.22);
+    --color-accent-foreground: #93c5fd;
+    --color-success: #5bd08a;
+    --color-destructive: #ff7b72;
+    --color-warning: #f5b545;
+    @apply fixed inset-0 z-[1] grid grid-rows-[auto_minmax(0,1fr)_auto] bg-black text-foreground;
+  }
+
+  /* 深色底上主按钮悬停时不改底色（再亮白字就不够清楚了），加一圈淡淡的光环 */
+  .game .btn.primary:hover {
+    @apply bg-primary ring-[4px] ring-accent;
+  }
+
+  /* 深色底上的滑块圆钮用白色 */
+  .game input[type="range"].range::-webkit-slider-thumb {
+    @apply bg-white;
+  }
+
+  .game input[type="range"].range::-moz-range-thumb {
+    @apply bg-white;
+  }
+
+  /* ---------- 顶栏和底栏 ---------- */
+  .game-bar {
+    /* 手机上四格：返回、游戏名（留够四个字，太长才省略）、比分和时间、按钮；宽屏时比分居中 */
+    @apply grid grid-cols-[auto_minmax(4.25rem,1fr)_auto_auto] items-center gap-x-1 border-b border-border bg-card px-3 py-1 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:gap-x-4 sm:px-6 sm:py-2;
+  }
+
+  .back {
+    @apply -ml-1 inline-flex size-5 items-center justify-center rounded-lg text-32 leading-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:size-6;
+  }
+
+  .game-title {
+    @apply flex min-w-0 items-baseline gap-2;
+  }
+
+  .game-title b {
+    @apply truncate text-16 font-semibold tracking-tight sm:text-24;
+  }
+
+  .game-title span {
+    @apply hidden text-16 text-muted-foreground sm:inline;
+  }
+
+  .hud {
+    @apply flex items-baseline justify-center gap-x-1 tabular-nums sm:gap-x-6;
+  }
+
+  .hud-score {
+    @apply min-w-0 text-right text-24 font-semibold sm:min-w-[3rem] sm:text-32;
+  }
+
+  .hud-level,
+  .hud-info {
+    @apply hidden text-16 text-muted-foreground sm:inline;
+  }
+
+  .hud-time {
+    @apply min-w-0 text-24 sm:min-w-[3.5rem];
+  }
+
+  .game-actions {
+    @apply flex gap-1 sm:gap-2;
+  }
+
+  .icon-btn {
+    @apply inline-grid size-5 cursor-pointer place-items-center rounded-lg border border-input bg-transparent text-24 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:size-6;
+  }
+
+  .hint-bar {
+    @apply flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-card px-4 py-1 sm:px-6;
+  }
+
+  .hint-text {
+    /* 手机上说明文字独占一行，按键和「按住」排在下面 */
+    @apply min-w-0 basis-full text-16 text-muted-foreground sm:basis-auto sm:min-w-[16rem] sm:flex-1;
+  }
+
+  .hint-controls {
+    @apply min-w-0 flex flex-wrap items-center gap-2;
+  }
+
+  .ctl-label {
+    @apply text-16 text-muted-foreground;
+  }
+
+  /* 游戏放在底栏里的按键：文字加一个键帽 */
+  .key-btn {
+    @apply inline-flex h-5 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-3 text-16 text-foreground disabled:cursor-default disabled:opacity-40;
+  }
+
+  .key-btn:not(:disabled):hover {
+    @apply border-faint bg-secondary;
+  }
+
+  .key-btn kbd {
+    @apply inline-grid h-3 min-w-3 place-items-center rounded-sm border border-input border-b-2 font-sans text-16 leading-none text-muted-foreground;
+  }
+
+  /* "按住"按钮：按下去表示现在是单一清晰的 */
+  .hold-btn {
+    /* 手机上撑满一行，方便一只手一直按着；宽屏时按内容宽 */
+    @apply h-7 w-full min-w-0 cursor-pointer select-none rounded-full border border-input bg-secondary px-10 text-16 text-foreground touch-none transition-[background-color,color] duration-150 sm:w-auto sm:min-w-[10rem];
+  }
+
+  .hold-btn.active {
+    @apply border-foreground bg-foreground font-semibold text-background;
+  }
+
+  /* ---------- 画布左边的加油形象 ---------- */
+
+  /* 顶栏和底栏仍然通栏，中间一行分成加油形象和画布两格 */
+  .game-body {
+    @apply grid min-h-0 grid-cols-[auto_minmax(0,1fr)];
+  }
+
+  /* 画布固定放在第二格：加油形象不显示时（关了开关，或屏幕不够宽）第一格是空的、宽度为 0，画布自然占满 */
+  .game-body > .stage {
+    @apply col-start-2;
+  }
+
+  .game-body > * {
+    @apply min-h-0 min-w-0;
+  }
+
+  /* 屏幕不到 1100 宽时放不下这一栏：不显示，画布保持原来的大小 */
+  .game-side {
+    @apply flex w-[17rem] flex-col items-center justify-end gap-2 border-r border-border bg-card p-4 pb-8 max-[1099px]:hidden;
+  }
+
+  /* 台词的气泡。不显示时看不见但占着位置，形象不会上下跳。
+     字号 16px 时 12 个字正好排成一行（192 + 两侧各 24 的内边距 = 240）；更长的台词会折成两行，
+     两行匀开，不会末尾孤零零剩一个字（不支持 text-wrap: balance 的浏览器只是折得不好看） */
+  .cheer-bubble {
+    @apply m-0 max-w-[15rem] rounded-lg border border-input bg-secondary px-6 py-2 text-center text-16 leading-normal text-foreground opacity-0 transition-opacity duration-150;
+    text-wrap: balance;
+  }
+
+  .cheer-bubble.show {
+    @apply opacity-100;
+  }
+
+  .cheer-stage {
+    @apply relative flex-none size-[15rem];
+  }
+
+  /* 六个姿势的图片叠在一起，靠 data-pose 显示其中一个 */
+  .cheer-stage img {
+    @apply absolute inset-0 size-full opacity-0;
+    transform-origin: 50% 90%;
+    transition: opacity 0.12s;
+    /* 去掉红、青两色并整体压暗：戴着眼镜时两只眼看到的形象才一样，在纯黑的画面旁也不刺眼 */
+    filter: grayscale(1) brightness(0.55);
+  }
+
+  .cheer-stage[data-pose="idle"] .pose-idle,
+  .cheer-stage[data-pose="thumbs"] .pose-thumbs,
+  .cheer-stage[data-pose="oops"] .pose-oops,
+  .cheer-stage[data-pose="cheer"] .pose-cheer,
+  .cheer-stage[data-pose="comfort"] .pose-comfort,
+  .cheer-stage[data-pose="celebrate"] .pose-celebrate {
+    @apply opacity-100;
+  }
+
+  /* 等待作答时只有轻微的呼吸；小动作是点一下头；说话和庆祝时跳一跳 */
+  .cheer-stage[data-pose="idle"] .pose-idle {
+    animation: cheer-breathe 3.2s ease-in-out infinite;
+  }
+
+  .cheer-stage[data-pose="thumbs"] .pose-thumbs,
+  .cheer-stage[data-pose="oops"] .pose-oops {
+    animation: cheer-nod 0.5s ease 1;
+  }
+
+  .cheer-stage[data-pose="cheer"] .pose-cheer,
+  .cheer-stage[data-pose="comfort"] .pose-comfort {
+    animation: cheer-bounce 0.5s ease 2;
+  }
+
+  .cheer-stage[data-pose="celebrate"] .pose-celebrate {
+    animation: cheer-bounce 0.5s ease 3;
+  }
+
+  /* 按着「按住」和暂停的时候一动不动，连呼吸都停 */
+  .cheer-stage[data-still][data-pose] img {
+    animation: none;
+  }
+
+  /* 关着声音时，静音按钮的音符上加一道删除线 */
+  .sound-btn.off {
+    text-decoration: line-through;
+  }
+
+  /* ---------- 训练画面（纯黑，不动） ---------- */
+  .stage {
+    @apply relative overflow-hidden bg-black;
+  }
+
+  .game-canvas {
+    @apply absolute inset-0 block touch-none cursor-crosshair;
+  }
+
+  /* 开始前的 3、2、1 */
+  .countdown {
+    @apply pointer-events-none absolute inset-0 z-[2] hidden place-items-center text-128 font-light tabular-nums text-white;
+  }
+
+  .countdown.show {
+    @apply grid;
+  }
+
+  /* 画面右上角的简短反馈 */
+  .toast {
+    @apply pointer-events-none absolute top-2 right-3 z-[4] max-w-[calc(100%-3rem)] overflow-hidden rounded-full border border-input bg-card/95 px-6 py-2 text-16 whitespace-nowrap text-ellipsis opacity-0 -translate-y-2 transition-[opacity,transform] duration-200;
+  }
+
+  .toast.show {
+    @apply translate-y-0 opacity-100;
+  }
+
+  .toast.ok {
+    @apply border-success/50 text-success;
+  }
+
+  .toast.bad {
+    @apply border-destructive/50 text-destructive;
+  }
+
+  /* ---------- 开始前、暂停、结算的浮层 ---------- */
+  .overlay {
+    @apply absolute inset-0 z-[3] hidden place-items-center bg-black/70 p-4 sm:p-6;
+  }
+
+  .overlay.show {
+    @apply grid;
+  }
+
+  .overlay-card {
+    @apply max-h-full w-full max-w-[52rem] overflow-auto rounded-2xl border border-border bg-card px-4 pt-6 pb-0 shadow-float sm:px-6;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-input) transparent;
+    animation: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  /* 标题上面的一行小字：属于哪一类、大概多久，或者在计划的第几项 */
+  .kicker {
+    @apply text-16 font-semibold text-muted-foreground;
+  }
+
+  .overlay-card h2 {
+    @apply mt-1 mb-4 text-32 font-semibold tracking-tight;
+  }
+
+  .how {
+    @apply grid grid-cols-1 gap-2 text-16 leading-relaxed;
+  }
+
+  .how li {
+    @apply relative pl-6;
+  }
+
+  .how li::before {
+    content: "";
+    @apply absolute top-[0.75em] left-1 size-1.5 rounded-full bg-accent-foreground;
+  }
+
+  /* 浮层放不下时里面可以滚动，底下的按钮始终贴在浮层底部：卡片的下内边距放在这一行上 */
+  .overlay-card .actions {
+    @apply sticky bottom-0 bg-card pt-3 pb-6;
+  }
+
+  /* 给外隐斜的提醒：用琥珀色，和画面里的红蓝分开 */
+  .tip {
+    @apply mt-4 rounded-r-lg border-l-4 border-warning bg-warning/10 px-4 py-3 text-16;
+  }
+
+  .tip b {
+    @apply mr-1 text-warning;
+  }
+
+  /* 开始前可以调的选项：负荷、速度等 */
+  .opts {
+    @apply mt-4 grid grid-cols-1 gap-2;
+  }
+
+  /* 名字、滑块、当前值挨着排；手机上滑块单独占第二行 */
+  .opt {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 text-16 sm:grid-cols-[auto_auto_auto] sm:justify-start;
+  }
+
+  .opt input[type="range"] {
+    @apply col-span-full row-start-2 sm:col-auto sm:row-auto;
+  }
+
+  .opt output {
+    @apply min-w-[6rem] col-start-2 row-start-1 tabular-nums sm:col-auto sm:row-auto;
+  }
+
+  .actions {
+    @apply mt-3 flex flex-wrap gap-2;
+  }
+
+  /* 结算 */
+  .overlay-card .score {
+    @apply m-0 text-64 leading-none font-semibold tabular-nums;
+  }
+
+  .overlay-card .score small {
+    @apply ml-1 text-16 font-normal text-muted-foreground;
+  }
+
+  .duration {
+    @apply mt-2 text-muted-foreground;
+  }
+
+  /* 成绩有没有传上去 */
+  .sync-line {
+    @apply mt-1 text-16 text-muted-foreground;
+  }
+
+  .sync-line.bad {
+    @apply text-destructive;
+  }
+
+  .rows {
+    @apply mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 border-t border-border pt-4;
+  }
+
+  .rows dt {
+    @apply text-muted-foreground;
+  }
+
+  .rows dd {
+    @apply m-0 text-24 font-semibold tabular-nums;
+  }
+
+  .rows .note {
+    @apply col-span-full -mt-1 text-16 leading-snug text-muted-foreground;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+
+@keyframes cheer-breathe {
+  50% {
+    transform: scale(1.015, 0.985);
+  }
+}
+
+@keyframes cheer-nod {
+  25% {
+    transform: rotate(-6deg);
+  }
+
+  75% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes cheer-bounce {
+  30% {
+    transform: translateY(-10px);
+  }
+
+  60% {
+    transform: scale(1.04, 0.96);
+  }
+}

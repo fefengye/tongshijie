@@ -109,7 +109,7 @@ export function heroDemo(settings: Settings): { canvas: HTMLCanvasElement; stop:
   return { canvas: eyes.canvas, stop: () => cancelAnimationFrame(raf) };
 }
 
-/** 现在的水平：清晰单视的范围和立体视锐。放在首屏左栏的底部 */
+/** 现在的水平：清晰单视的范围和立体视锐。放在首屏左栏、按钮的下面 */
 function vitals(): HTMLElement {
   const range = lastRange(stats());
   const stereo = now.bestStereo(STEREO_GAMES);
@@ -313,7 +313,7 @@ export function renderHub(root: HTMLElement): () => void {
       h(
         "div",
         { class: "hero-lead" },
-        mascot(124, "mascot-hero"),
+        mascot(128, "mascot-hero"),
         h("div", null, h("p", { class: "eyebrow" }, "三级视功能 · 自助训练"), h("h1", null, "两只眼睛，", h("br"), "一起看清楚。")),
       ),
       h("p", { class: "lede" }, "戴上红蓝眼镜，从同时视、双眼融合练到立体视，每天十来分钟。", settings.ready ? "" : "第一次用，先花一分钟完成「我的」里的本机设置。"),
@@ -326,13 +326,18 @@ export function renderHub(root: HTMLElement): () => void {
       vitals(),
     ),
     todayCard(demo.canvas),
-    // 筛选条放在左栏底部：宽屏时和右边的卡片底对齐，窄屏时排到卡片后面
-    filterBar,
   );
 
   root.append(
     header(""),
-    h("div", { class: "page" }, notices(), hero, h("main", { class: "games" }, ...sections, h("p", { class: "empty" }, "没有匹配的游戏，换个关键词试试。")), footer({ about: true })),
+    h(
+      "div",
+      { class: "page" },
+      notices(),
+      // 首屏占满一屏；筛选条和游戏列表排在它下面
+      h("main", { class: "hub-main" }, hero, filterBar, ...sections, h("p", { class: "empty" }, "没有匹配的游戏，换个关键词试试。")),
+      footer({ about: true }),
+    ),
   );
   document.title = "眼睛练习 · 三级视训练";
   return demo.stop;

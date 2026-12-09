@@ -1,0 +1,236 @@
+/* ============================================================
+   通用组件：按钮、输入框、分段选择、胶囊、标签、表单、提示、滑块
+   控件高 48，大控件 56，小控件 40；圆角 16。字号最小 16。
+   ============================================================ */
+
+@layer components {
+  /* ---------- 按钮 ---------- */
+  .btn {
+    @apply inline-flex h-6 cursor-pointer select-none items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-16 font-semibold whitespace-nowrap text-foreground shadow-card transition-[background-color,border-color,color,box-shadow,transform] duration-150;
+  }
+
+  .btn:hover {
+    @apply bg-secondary;
+  }
+
+  .btn.primary {
+    @apply border-primary bg-primary text-primary-foreground;
+  }
+
+  .btn.primary:hover {
+    @apply border-primary-hover bg-primary-hover;
+  }
+
+  .btn.lg {
+    @apply h-7 px-6;
+  }
+
+  .btn.small {
+    @apply h-5 px-4;
+  }
+
+  .btn.block {
+    @apply w-full;
+  }
+
+  .btn.danger {
+    @apply border-destructive/30 bg-card text-destructive;
+  }
+
+  .btn.danger:hover {
+    @apply bg-destructive/5;
+  }
+
+  .btn:disabled {
+    @apply cursor-progress opacity-60;
+  }
+
+  /* ---------- 输入框、下拉框 ---------- */
+  .input {
+    @apply h-6 w-full rounded-lg border border-input bg-card px-4 text-16 text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-faint hover:border-faint focus:border-primary focus:ring-[4px] focus:ring-accent;
+  }
+
+  .input.invalid {
+    @apply border-destructive focus:ring-destructive/15;
+  }
+
+  .select {
+    @apply w-auto cursor-pointer appearance-none bg-no-repeat px-3 pr-5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='%234f5b6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 7.5l5 5 5-5'/></svg>");
+    background-position: right 10px center;
+  }
+
+  /* ---------- 分段选择（一组互斥的按钮） ---------- */
+  .segmented {
+    @apply inline-flex gap-1 rounded-lg bg-muted p-1;
+  }
+
+  .seg {
+    @apply h-5 cursor-pointer rounded-md border-0 bg-transparent px-4 text-16 font-semibold text-muted-foreground transition-colors hover:text-foreground;
+  }
+
+  .seg.active {
+    @apply bg-card text-foreground shadow-sm;
+  }
+
+  /* 放在表单一格里时按内容宽度靠左，不拉伸占满一行 */
+  .field > .segmented {
+    @apply justify-self-start;
+  }
+
+  /* ---------- 胶囊（可以切换的筛选项） ---------- */
+  .chips {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .chip {
+    @apply h-6 cursor-pointer rounded-full border border-border bg-card px-4 text-16 font-medium text-muted-foreground transition-colors hover:border-faint hover:bg-secondary hover:text-foreground;
+  }
+
+  .chip.active {
+    @apply border-primary bg-primary text-primary-foreground hover:border-primary-hover hover:bg-primary-hover;
+  }
+
+  /* ---------- 标签：中性的小胶囊，不用颜色区分 ---------- */
+  .tags {
+    @apply inline-flex flex-wrap gap-1 align-middle;
+  }
+
+  .tag,
+  .badge {
+    @apply inline-flex items-center rounded-full border border-border bg-muted py-1 text-16 whitespace-nowrap text-muted-foreground;
+  }
+
+  .tag {
+    @apply px-3;
+  }
+
+  /* 卡片标题旁的「经典」：窄一点，才排得下 */
+  .badge {
+    @apply px-2;
+  }
+
+  /* ---------- 表单 ---------- */
+  .field {
+    @apply grid grid-cols-1 content-start gap-2;
+  }
+
+  .field-label {
+    @apply block text-16 font-medium;
+  }
+
+  .field-hint {
+    @apply max-w-[62em] text-16 text-muted-foreground;
+  }
+
+  .form {
+    @apply grid grid-cols-1 gap-4;
+  }
+
+  /* 提示行和按钮独占一行，从最左边开始；按钮不拉伸占满（带 .block 的除外，它自己有宽度） */
+  .form > .notice,
+  .form > .form-actions,
+  .form > .btn {
+    @apply col-span-full justify-self-start;
+  }
+
+  .form-row {
+    @apply grid-cols-[repeat(auto-fit,minmax(15rem,1fr))];
+  }
+
+  .form-actions {
+    @apply flex gap-2;
+  }
+
+  /* 输入框下面的一行提示：出错时标在对应字段旁 */
+  .form-error {
+    @apply text-16 text-destructive;
+  }
+
+  /* 操作结果的一行提示：成功是绿色，失败是红色；没有内容时不占位置 */
+  .notice {
+    @apply text-16 text-success;
+  }
+
+  .notice.bad {
+    @apply text-destructive;
+  }
+
+  .notice:empty,
+  .form-error:empty {
+    @apply hidden;
+  }
+
+  /* ---------- 横幅提示：白卡片，靠圆点的颜色区分结果 ---------- */
+  .notices {
+    @apply mt-4 flex flex-col gap-2;
+  }
+
+  .notice-banner {
+    @apply flex items-start gap-3 rounded-xl border border-border bg-card px-6 py-4 text-16 text-foreground;
+  }
+
+  .notice-banner.ok::before,
+  .notice-banner.bad::before {
+    content: "";
+    @apply mt-0.5 inline-block size-2 shrink-0 rounded-full;
+  }
+
+  .notice-banner.ok::before {
+    @apply bg-success;
+  }
+
+  .notice-banner.bad::before {
+    @apply bg-destructive;
+  }
+
+  /* 带按钮的横幅：左边说明，右边按钮，下面一行结果 */
+  .notice-banner.action {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1;
+  }
+
+  .notice-banner.action > .notice {
+    @apply col-span-full;
+  }
+
+  .notice-actions {
+    @apply flex gap-2;
+  }
+
+  /* ---------- 滑块 ---------- */
+  input[type="range"].range {
+    appearance: none;
+    @apply h-6 w-[12rem] cursor-pointer bg-transparent;
+  }
+
+  input[type="range"].range.wide {
+    width: min(30rem, 80vw);
+  }
+
+  input[type="range"].range::-webkit-slider-runnable-track {
+    @apply h-1 rounded-full bg-input;
+  }
+
+  input[type="range"].range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    @apply -mt-1 size-3 rounded-full border-0 bg-card;
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+
+  input[type="range"].range::-moz-range-track {
+    @apply h-1 rounded-full bg-input;
+  }
+
+  input[type="range"].range::-moz-range-thumb {
+    @apply size-3 rounded-full border-0 bg-card;
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+
+  .range-row {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+  }
+
+  .range-out {
+    @apply min-w-[8rem] tabular-nums;
+  }
+}

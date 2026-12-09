@@ -1,0 +1,1087 @@
+/* ============================================================
+   各页面：大厅、首页、训练记录、计划、我的、使用指南
+   首页和大厅的首屏各占满一屏，内容上下居中；其余页面是居中的窄栏。
+   ============================================================ */
+
+@layer components {
+  /* 上下排的几块，块与块之间隔 32 */
+  .stack {
+    @apply flex flex-col gap-4;
+  }
+
+  /* ============================================================
+     大厅
+     ============================================================ */
+
+  /* ---------- 首屏：1280 起占满一屏（去掉顶栏的高度），左边标题和按钮，右边「今天」；更窄时上下排 ---------- */
+  .hero {
+    @apply grid items-center gap-x-12 gap-y-8 pt-4 xl:min-h-[calc(100dvh-var(--header-h))] xl:grid-cols-[minmax(0,1fr)_30rem] xl:pt-0 2xl:gap-x-20;
+  }
+
+  /* 首屏、筛选条、游戏分类从上到下排 */
+  .hub-main {
+    @apply flex flex-col;
+  }
+
+  .hero-copy {
+    @apply flex flex-col;
+  }
+
+  /* 吉祥物站在标题旁边；手机上标题要占满一行，吉祥物排在标题上面 */
+  .hero-lead {
+    @apply flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4;
+  }
+
+  .hero h1 {
+    @apply text-40 font-semibold tracking-tight lg:text-56;
+  }
+
+  .hero-lead .eyebrow {
+    @apply mb-2 text-primary;
+  }
+
+  /* 说明文字和按钮：大厅首屏和首页首屏共用 */
+  .hero .lede,
+  .home-hero .lede {
+    @apply mt-3 max-w-[34em] text-16 text-muted-foreground lg:text-24;
+  }
+
+  .hero-actions,
+  .home-actions {
+    @apply mt-4 flex flex-wrap gap-2;
+  }
+
+  /* 手机上按钮各占一行 */
+  .hero-actions > .btn,
+  .home-actions > .btn {
+    @apply max-sm:w-full;
+  }
+
+  /* 首屏左栏底部的两项：现在的水平 */
+  .vitals {
+    @apply mt-5 flex flex-wrap gap-x-8 gap-y-4 border-t border-border pt-3;
+  }
+
+  .vitals dt {
+    @apply text-16 text-muted-foreground;
+  }
+
+  .vitals dd {
+    @apply m-0 text-24 font-semibold tabular-nums;
+  }
+
+  /* ---------- 「今天」的卡片：顶部是红蓝演示图（黑底），下面是今天的进度 ---------- */
+  .today {
+    @apply overflow-hidden rounded-2xl border border-border bg-card shadow-card;
+  }
+
+  .today-demo {
+    @apply bg-black;
+  }
+
+  .hero-canvas {
+    @apply block h-auto w-full;
+  }
+
+  .demo-cap {
+    @apply bg-black px-4 py-1 text-center text-16 text-inverse-muted;
+  }
+
+  .today-body {
+    @apply flex flex-col gap-4 p-4 sm:p-5;
+  }
+
+  .today-top {
+    @apply flex items-end justify-between;
+  }
+
+  .big-num {
+    @apply flex items-baseline gap-1 text-56 font-semibold leading-none tabular-nums;
+  }
+
+  .big-num small {
+    @apply text-16 font-normal text-muted-foreground;
+  }
+
+  .streak {
+    @apply text-right text-16 text-muted-foreground;
+  }
+
+  .streak b {
+    @apply block text-24 leading-tight font-semibold tabular-nums;
+  }
+
+  /* 进行中的计划：名字、每一步、今天的进度、去练的按钮 */
+  .plan {
+    @apply flex flex-col gap-2;
+  }
+
+  .plan-head {
+    @apply flex flex-wrap items-baseline justify-between gap-x-2;
+  }
+
+  .plan-head h2 {
+    @apply text-24 font-semibold tracking-tight;
+  }
+
+  .plan-head span {
+    @apply text-16 text-muted-foreground;
+  }
+
+  .plan-blurb {
+    @apply text-16 text-muted-foreground;
+  }
+
+  .plan ol {
+    @apply my-1 grid gap-1;
+  }
+
+  /* 每一步一行：序号、游戏名、类别、时长 */
+  .plan li a {
+    @apply grid grid-cols-[2rem_minmax(0,1fr)_auto_auto] items-center gap-x-2 rounded-lg px-1 py-1 transition-colors hover:bg-secondary sm:gap-x-4 sm:px-2;
+  }
+
+  .plan li i {
+    @apply grid size-4 place-items-center rounded-full border border-input text-16 font-normal not-italic tabular-nums text-muted-foreground;
+  }
+
+  .plan li.done i {
+    @apply border-transparent bg-primary text-primary-foreground;
+  }
+
+  .plan li.done .plan-name {
+    @apply text-muted-foreground;
+  }
+
+  .plan-name {
+    @apply flex min-w-0 flex-wrap items-center gap-2 font-semibold;
+  }
+
+  /* 手机上放不下类别，只留游戏名和时长 */
+  .plan-cat {
+    @apply hidden text-16 text-muted-foreground sm:inline;
+  }
+
+  .plan-min {
+    @apply min-w-[4.5rem] text-right text-16 tabular-nums text-muted-foreground;
+  }
+
+  .plan .btn {
+    @apply mt-2;
+  }
+
+  /* 上下排时「今天」卡片不要拉满整行 */
+  .hero .today {
+    @apply mx-auto w-full max-w-[36rem] xl:max-w-none;
+  }
+
+  /* 屏幕不够高（不到 885）时「今天」卡片里的演示图不显示，首屏才放得下 */
+  @media (max-height: 884px) and (min-width: 80rem) {
+    .hero .today-demo {
+      @apply hidden;
+    }
+  }
+
+  /* ---------- 筛选条：类别胶囊和搜索，排在游戏列表上面 ---------- */
+  .toolbar {
+    @apply mt-4 flex flex-col items-stretch gap-4 lg:flex-row lg:items-center lg:justify-between;
+  }
+
+  .search {
+    @apply h-6 w-full rounded-full border border-input bg-card pl-12 pr-4 text-16 text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-faint hover:border-faint focus:border-primary focus:ring-[4px] focus:ring-accent lg:w-[20rem];
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='%234f5b6b' stroke-width='2' stroke-linecap='round'><circle cx='8.5' cy='8.5' r='5.5'/><path d='M12.8 12.8L17 17'/></svg>");
+    background-repeat: no-repeat;
+    background-position: 16px center;
+  }
+
+  .toolbar + .category {
+    @apply mt-8;
+  }
+
+  /* ---------- 游戏分类和卡片 ---------- */
+  .category {
+    @apply mt-16;
+  }
+
+  .cat-head {
+    @apply mb-6;
+  }
+
+  .cat-head h2 {
+    @apply text-32 font-semibold tracking-tight;
+  }
+
+  .cat-head p {
+    @apply mt-1 text-16 text-muted-foreground;
+  }
+
+  /* 平板两列（上图下文），1024 起还是两列但改成左图右文，1536 起三列 */
+  .grid {
+    @apply grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3 2xl:grid-flow-dense 2xl:gap-6;
+  }
+
+  .card {
+    @apply overflow-hidden rounded-2xl border border-border bg-card shadow-card transition-[border-color,box-shadow,transform] duration-200;
+  }
+
+  /* 悬停：浮起来一点，标题变成蓝色 */
+  .card:hover {
+    @apply -translate-y-0.5 border-primary/30 shadow-float;
+  }
+
+  .card:hover h3 {
+    @apply text-accent-foreground;
+  }
+
+  /* 每类的第一个是大卡片：占两列；三列时再占两行，右边叠着其余的 */
+  .card.featured {
+    @apply lg:col-span-2 2xl:row-span-2;
+  }
+
+  /* 有 5 个游戏的分类（三列时）：最后一张横向占两格，把最后一行补满 */
+  .grid > .card:nth-child(5):last-child {
+    @apply 2xl:col-span-2;
+  }
+
+  /* 窄屏时卡片是"上图下文"，预览图裁成横幅；1024 起改成左图右文：
+     左边一条黑底栏，竖版预览图按原比例摆在正中，不裁切。
+     预览图绝对定位在黑底栏里，这样黑底栏的高度不会被画布的原始尺寸撑开 */
+  .card-link {
+    @apply flex h-full flex-col lg:flex-row;
+  }
+
+  /* 预览图是红蓝画面，自己带黑底 */
+  .thumb {
+    @apply relative aspect-[16/10] w-full shrink-0 bg-black leading-none lg:aspect-auto lg:w-20 lg:self-stretch;
+  }
+
+  .thumb-canvas {
+    @apply absolute inset-0 block size-full object-cover lg:m-auto lg:h-auto lg:object-contain;
+  }
+
+  .card-body {
+    @apply flex min-w-0 flex-1 flex-col p-4;
+  }
+
+  .card-lead {
+    @apply flex flex-col;
+  }
+
+  /* 描述、提示、最好成绩；底部的信息行靠 margin-top: auto 贴到卡片底部 */
+  .card-text {
+    @apply mb-2 flex min-w-0 flex-1 flex-col;
+  }
+
+  .card-head {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .card h3 {
+    @apply text-24 font-semibold tracking-tight transition-colors;
+  }
+
+  /* 最多三行。不跟着卡片拉伸，否则被截掉的那行会露出半截 */
+  .blurb {
+    @apply mt-1 line-clamp-3 text-16 text-muted-foreground;
+  }
+
+  .card-tip {
+    @apply mt-3 border-l-2 border-border pl-3 text-16 text-muted-foreground;
+  }
+
+  /* 这个人的最好成绩：描述下面的一行小字 */
+  .card-best {
+    @apply mt-2 text-16 tabular-nums text-muted-foreground;
+  }
+
+  .card-best b {
+    @apply ml-1 font-semibold text-accent-foreground;
+  }
+
+  /* 底部一行：左边时长，右边入口 */
+  .card-meta {
+    @apply mt-auto flex flex-wrap items-center justify-between gap-x-3 border-t border-border pt-3 text-16 tabular-nums whitespace-nowrap text-muted-foreground;
+  }
+
+  .card-meta .go {
+    @apply font-semibold text-accent-foreground;
+  }
+
+  /* 大卡片是"上图下文"：横幅缩略图 + 一行三栏的文字区（标题、说明、时长和入口）。
+     横幅最高 320，预览图按原比例摆在正中 */
+  .card.featured .card-link {
+    @apply lg:flex-col;
+  }
+
+  .card.featured .thumb {
+    @apply lg:aspect-[16/7] lg:max-h-[20rem] lg:w-full;
+  }
+
+  .card.featured .thumb-canvas {
+    @apply lg:h-full;
+  }
+
+  .card.featured .card-body {
+    @apply lg:flex-row lg:items-stretch lg:gap-4 lg:p-5;
+  }
+
+  .card.featured .card-lead {
+    @apply lg:flex-none lg:basis-30;
+  }
+
+  .card.featured .blurb {
+    @apply line-clamp-4;
+  }
+
+  /* 大卡片的时长和入口竖着排在右下角，不画分隔线 */
+  .card.featured .card-meta {
+    @apply lg:mt-auto lg:flex-none lg:flex-col lg:items-end lg:border-0 lg:pt-0;
+  }
+
+  /* ============================================================
+     首页：不用登录就能看的介绍页
+     ============================================================ */
+
+  /* 首屏：占满一屏，左边是标题和按钮，右边是彩色吉祥物加红蓝演示图。
+     说明文字和按钮沿用大厅首屏的样式 */
+  .home-hero {
+    @apply grid items-center gap-x-12 gap-y-8 pt-4 xl:min-h-[calc(100dvh-var(--header-h))] xl:grid-cols-[minmax(0,1fr)_30rem] 2xl:gap-x-24;
+  }
+
+  .home-hero h1 {
+    @apply mt-2 text-40 font-semibold tracking-tight lg:text-64;
+  }
+
+  .home-hero .eyebrow {
+    @apply text-primary;
+  }
+
+  .home-demo-head {
+    @apply grid place-items-center pt-6 pb-2;
+  }
+
+  /* 首屏下面的一行三格要点 */
+  .home-facts {
+    @apply mt-4 grid rounded-2xl border border-border bg-card shadow-card md:mt-6 md:grid-cols-3;
+  }
+
+  .home-facts > div {
+    @apply border-t border-border p-5 md:border-t-0 md:border-l md:px-8 md:py-6;
+  }
+
+  .home-facts > div:first-child {
+    @apply border-t-0 md:border-l-0;
+  }
+
+  .home-facts b {
+    @apply block text-24 font-semibold;
+  }
+
+  .home-facts span {
+    @apply text-16 text-muted-foreground;
+  }
+
+  /* 每一块内容上面一条细分隔线。顶栏吸顶时有 80 高，跳转过来时标题要露在它下面 */
+  .home-section {
+    @apply border-t border-border py-16 md:py-20;
+    scroll-margin-top: calc(var(--header-h) + 1rem);
+  }
+
+  .home-section > h2,
+  .home-cta h2 {
+    @apply mt-2 text-32 font-semibold tracking-tight md:text-40;
+  }
+
+  /* 每一块标题下面的说明 */
+  .home-section > .page-lede {
+    @apply mt-4 mb-8 max-w-[44em];
+  }
+
+  .home-two {
+    @apply mt-8 grid gap-x-20 gap-y-6 md:grid-cols-2;
+  }
+
+  .home-two p {
+    @apply text-24 leading-relaxed;
+  }
+
+  .home-steps {
+    @apply mt-8 grid gap-x-8 gap-y-10 md:grid-cols-3;
+  }
+
+  .home-steps .num {
+    @apply text-16 font-semibold tabular-nums text-primary;
+  }
+
+  .home-steps h3,
+  .home-need h3 {
+    @apply mt-2 text-24 font-semibold;
+  }
+
+  .home-steps p,
+  .home-need p {
+    @apply mt-2 text-muted-foreground;
+  }
+
+  .home-needs {
+    @apply mt-8 grid gap-x-20 gap-y-10 md:grid-cols-2;
+  }
+
+  .home-need-icon {
+    @apply block size-6;
+  }
+
+  .home-faq {
+    @apply mt-8 max-w-narrow;
+  }
+
+  /* 结尾的号召：左边是标题和按钮，右边是加油姿势的吉祥物 */
+  .home-cta {
+    @apply grid items-center gap-x-24 gap-y-8 border-t border-border py-16 md:grid-cols-[minmax(0,1fr)_auto] md:py-20;
+  }
+
+  .home-fine {
+    @apply mt-4 text-16 text-muted-foreground;
+  }
+
+  /* ---------- 常见问题的折叠块 ---------- */
+  .faq {
+    @apply grid grid-cols-1 gap-2;
+  }
+
+  .faq details {
+    @apply rounded-2xl border border-border bg-card shadow-card open:border-input;
+  }
+
+  .faq summary {
+    @apply flex cursor-pointer items-center justify-between gap-x-4 px-6 py-4 text-16 font-semibold select-none;
+  }
+
+  .faq summary::after {
+    content: "";
+    @apply size-2 shrink-0 -rotate-45 transition-transform;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+  }
+
+  .faq details[open] summary::after {
+    @apply rotate-45;
+  }
+
+  .faq p {
+    @apply px-6 pb-6 text-muted-foreground;
+  }
+
+  /* ============================================================
+     训练记录
+     ============================================================ */
+
+  /* 顶上的几个数 */
+  .tiles {
+    @apply grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5;
+  }
+
+  .tile {
+    @apply min-w-0 rounded-2xl border border-border bg-card p-4 shadow-card md:p-6;
+  }
+
+  /* 窄屏时「近 7 天」占后两个的位置，平板上占一行 */
+  .tile.wide {
+    @apply col-span-2 xl:col-span-1;
+  }
+
+  .tile-value {
+    /* 数字在上、单位在下：五列并排时卡片很窄，带单位的数字放不下一行 */
+    @apply flex flex-col text-40 leading-none font-semibold tabular-nums md:text-48;
+  }
+
+  .tile-value small {
+    @apply mt-1 text-16 leading-tight font-normal text-muted-foreground;
+  }
+
+  /* 白色卡片 */
+  .panel {
+    @apply min-w-0 rounded-2xl border border-border bg-card p-4 shadow-card md:p-6;
+  }
+
+  .panel h2 {
+    @apply text-24 font-semibold tracking-tight;
+  }
+
+  .panel h2 small {
+    @apply ml-2 text-16 font-normal text-muted-foreground;
+  }
+
+  .panel-note {
+    @apply mt-1 text-16 text-muted-foreground;
+  }
+
+  .empty-panel {
+    @apply grid grid-cols-1 justify-items-start gap-2 text-muted-foreground;
+  }
+
+  .empty-panel h2 {
+    @apply text-foreground;
+  }
+
+  .empty-panel .btn {
+    @apply mt-2;
+  }
+
+  .empty-line {
+    @apply mt-3 text-muted-foreground;
+  }
+
+  /* 三张走势图：前两张并排，第三张占满一行 */
+  .trends {
+    @apply grid gap-4 lg:grid-cols-2;
+  }
+
+  .trend {
+    @apply min-w-0;
+  }
+
+  .trend:last-child:nth-child(odd) {
+    @apply lg:col-span-2;
+  }
+
+  .trend-canvas {
+    @apply mt-3 block h-auto w-full;
+  }
+
+  /* 最近 30 天，一格一天：蓝色越深，那天练得越多 */
+  .day-strip {
+    @apply mt-4 grid grid-cols-30 gap-1;
+  }
+
+  .day-cell {
+    @apply block aspect-square w-full rounded-[4px] bg-secondary;
+  }
+
+  .day-cell.l1 {
+    @apply bg-primary/25;
+  }
+
+  .day-cell.l2 {
+    @apply bg-primary/55;
+  }
+
+  .day-cell.l3 {
+    @apply bg-primary;
+  }
+
+  .day-legend,
+  .cal-legend {
+    @apply mt-3 flex flex-wrap gap-x-4 gap-y-1 text-16 text-muted-foreground;
+  }
+
+  .day-legend-item,
+  .cal-legend-item {
+    @apply inline-flex items-center gap-2;
+  }
+
+  .day-legend-item .day-cell {
+    @apply w-3;
+  }
+
+  /* 记录列表 */
+  .list-head {
+    @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-3;
+  }
+
+  .list-head h2 {
+    @apply flex items-baseline gap-2;
+  }
+
+  .filters {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2;
+  }
+
+  /* 表格外面包一层：窄屏时表格自己横向滚动 */
+  .table-wrap {
+    @apply mt-2 overflow-x-auto;
+  }
+
+  .history {
+    @apply w-full min-w-[40rem] border-collapse text-16;
+  }
+
+  .history th {
+    @apply border-b border-input px-2 py-3 text-left text-16 font-semibold whitespace-nowrap text-muted-foreground;
+  }
+
+  .history td {
+    @apply border-b border-border px-2 py-3 align-middle;
+  }
+
+  /* 两头贴着卡片的内容：时间不折成两行 */
+  .history th:first-child,
+  .history td:first-child {
+    @apply pl-0 whitespace-nowrap;
+  }
+
+  .history th:last-child,
+  .history td:last-child {
+    @apply pr-0;
+  }
+
+  .history tr:last-child td {
+    @apply border-b-0;
+  }
+
+  /* 时间不折成两行 */
+  .history .num {
+    @apply whitespace-nowrap tabular-nums text-muted-foreground;
+  }
+
+  .panel > .reset-row {
+    @apply mt-3;
+  }
+
+  /* ============================================================
+     计划
+     ============================================================ */
+
+  /* 进行中的计划：概况 */
+  .plan-summary-top {
+    @apply flex flex-wrap items-start justify-between gap-x-6 gap-y-2;
+  }
+
+  .plan-summary-top h2 {
+    @apply mt-1 text-32 font-semibold tracking-tight;
+  }
+
+  .plan-summary-top .field-hint {
+    @apply mt-1;
+  }
+
+  .plan-actions {
+    @apply flex flex-wrap gap-2;
+  }
+
+  /* 离总目标还有多远 */
+  .progress-wrap {
+    @apply mt-6;
+  }
+
+  .progress {
+    @apply h-4 overflow-hidden rounded-full bg-secondary;
+  }
+
+  .progress i {
+    @apply block h-full rounded-full bg-primary transition-[width] duration-300;
+  }
+
+  .progress-text {
+    @apply mt-2 text-16 text-muted-foreground;
+  }
+
+  .progress-text b {
+    @apply text-24 font-semibold tabular-nums text-foreground;
+  }
+
+  /* 今天的状态和去练的按钮 */
+  .today-line {
+    @apply mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2;
+  }
+
+  .today-line > p {
+    @apply text-foreground;
+  }
+
+  .today-line + .notice {
+    @apply mt-2;
+  }
+
+  /* 左边安排和调整，右边日历 */
+  .plan-grid {
+    /* 编辑表单比日历更需要宽度：1024 左右日历占大头，1280 起换成左边宽 */
+    @apply grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)];
+  }
+
+  /* 计划里各步的一览 */
+  .plan-steps {
+    @apply mt-3 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2;
+  }
+
+  .plan-steps li {
+    @apply flex flex-wrap items-baseline gap-x-3 rounded-lg bg-secondary px-4 py-2;
+  }
+
+  .plan-steps i {
+    @apply grid size-3 place-items-center self-center rounded-full border border-input text-16 font-normal not-italic text-muted-foreground;
+  }
+
+  .plan-steps .plan-min {
+    @apply ml-auto;
+  }
+
+  /* 折叠面板：调整计划、看某个计划的日历 */
+  .details {
+    @apply mt-4 overflow-hidden rounded-2xl border border-border bg-card;
+  }
+
+  /* 在白色卡片里面时不再套一层边框 */
+  .panel .details {
+    @apply border-0;
+  }
+
+  .details > summary {
+    @apply flex cursor-pointer items-center gap-2 px-4 py-3 text-16 font-semibold select-none sm:px-6 sm:py-4;
+  }
+
+  .details > summary::before {
+    content: "";
+    @apply size-2 shrink-0 -rotate-45 transition-transform;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+  }
+
+  .details[open] > summary {
+    @apply border-b border-border;
+  }
+
+  .details[open] > summary::before {
+    @apply rotate-45;
+  }
+
+  .details > summary:hover {
+    @apply bg-secondary;
+  }
+
+  .details > summary ~ * {
+    @apply m-2 sm:m-4;
+  }
+
+  /* 编辑表单：每天几遍和总目标并排 */
+  .plan-row {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-4;
+  }
+
+  /* 步骤列表：每一步一行，可以换游戏、调顺序、去掉。手机上负荷下拉框独占第二行 */
+  .step-list {
+    @apply grid gap-2;
+  }
+
+  .step-row {
+    /* 放不下时上移下移的按钮自动换到下一行；1440 宽时一行放得下 */
+    @apply flex flex-wrap items-center gap-x-2 gap-y-2 rounded-lg bg-secondary px-3 py-2 sm:px-4;
+  }
+
+  .step-row .step-load {
+    @apply w-full sm:w-auto;
+  }
+
+  /* 手机上下拉框撑满自己的一格，内边距收一点才放得下游戏名 */
+  .step-game .select {
+    @apply w-full min-w-0;
+  }
+
+  .step-no {
+    @apply hidden w-4 shrink-0 text-center tabular-nums text-muted-foreground sm:block;
+  }
+
+  .step-game {
+    @apply grid min-w-0 flex-1 basis-[9rem] grid-cols-1 gap-1 sm:basis-[10rem];
+  }
+
+  .step-game small {
+    @apply text-16 text-muted-foreground;
+  }
+
+  .step-tools {
+    @apply ml-auto flex shrink-0 gap-1;
+  }
+
+  .step-tool {
+    @apply grid size-5 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-16 leading-none text-muted-foreground transition-colors disabled:cursor-default disabled:opacity-40;
+  }
+
+  .step-tool:hover:not(:disabled) {
+    @apply bg-card text-foreground;
+  }
+
+  .step-add {
+    @apply pt-1;
+  }
+
+  /* 月日历。状态用圆表示：完成是实心蓝，部分完成是半圈蓝，没练是虚线圈 */
+  .calendar {
+    @apply min-w-0;
+  }
+
+  .cal-head {
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2;
+  }
+
+  .cal-head .form-title {
+    @apply m-0;
+  }
+
+  .cal-nav {
+    @apply flex items-center gap-2;
+  }
+
+  .cal-title {
+    @apply min-w-[8rem] text-center text-16 font-semibold tabular-nums;
+  }
+
+  .cal-grid {
+    @apply mt-3 grid grid-cols-7 gap-1;
+  }
+
+  .cal-weekdays {
+    @apply text-center text-16 text-muted-foreground;
+  }
+
+  .cal-cell {
+    @apply grid aspect-square place-items-center rounded-full text-16 tabular-nums text-muted-foreground;
+  }
+
+  .cal-cell.blank,
+  .cal-weekdays .cal-cell {
+    @apply aspect-auto border-0;
+  }
+
+  .cal-cell.s-full {
+    @apply bg-primary font-semibold text-primary-foreground;
+  }
+
+  /* 半圈由背景画出来 */
+  .cal-cell.s-partial {
+    border: 3px solid transparent;
+    background:
+      linear-gradient(var(--color-card), var(--color-card)) padding-box,
+      conic-gradient(var(--color-primary) 0 50%, var(--color-accent) 50% 100%) border-box;
+    @apply font-semibold text-foreground;
+  }
+
+  .cal-cell.s-missed {
+    @apply border-2 border-dashed border-faint;
+  }
+
+  /* 休息日就是普通的一个数字，只是比要练的日子浅一点 */
+  .cal-cell.s-rest {
+    @apply text-faint;
+  }
+
+  .cal-cell.s-upcoming {
+    @apply border border-input text-foreground;
+  }
+
+  /* 不在这个月里的日子 */
+  .cal-cell.s-out {
+    @apply text-faint;
+  }
+
+  .cal-cell.today {
+    @apply outline-2 outline-offset-1 outline-foreground;
+  }
+
+  .cal-dot {
+    @apply inline-block size-2 rounded-[4px];
+  }
+
+  .cal-dot.s-full {
+    @apply bg-primary;
+  }
+
+  .cal-dot.s-partial {
+    background: linear-gradient(90deg, var(--color-primary) 50%, var(--color-accent) 50%);
+  }
+
+  .cal-dot.s-missed {
+    @apply border border-dashed border-faint;
+  }
+
+  .cal-dot.s-rest {
+    @apply border border-dotted border-faint;
+  }
+
+  .cal-dot.s-upcoming {
+    @apply border border-input;
+  }
+
+  /* 已经结束的计划 */
+  .history-list {
+    @apply grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4;
+  }
+
+  .history-item h3 {
+    @apply mt-1 text-24 font-semibold tracking-tight;
+  }
+
+  .history-item .details {
+    @apply mt-3;
+  }
+
+  /* ============================================================
+     我的（设置）：一节一个小标题，节和节之间靠留白分开，不画线
+     ============================================================ */
+
+  .settings-section {
+    @apply mt-16 grid grid-cols-1 gap-4;
+  }
+
+  /* 紧跟在页面说明后面的第一节离得近一些 */
+  .page > .page-lede + .settings-section {
+    @apply mt-5;
+  }
+
+  .page > .notice-banner {
+    @apply mt-2;
+  }
+
+  .page > .notice-banner + * {
+    @apply mt-5;
+  }
+
+  .settings-head h2 {
+    @apply text-32 font-semibold tracking-tight;
+  }
+
+  /* 账号页的表单不拉满整行 */
+  .settings-section .form {
+    @apply max-w-[36rem];
+  }
+
+  /* 上面那条只收单栏的表单（昵称）；并排几栏的表单（改密码）不收 */
+  .settings-section .form-row {
+    @apply max-w-none;
+  }
+
+  /* 一小块带标题的表单或操作 */
+  .form-block {
+    @apply grid grid-cols-1 gap-3;
+  }
+
+  .form-title {
+    @apply text-24 font-semibold tracking-tight;
+  }
+
+  .info-rows {
+    @apply grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1;
+  }
+
+  .info-rows dt {
+    @apply text-muted-foreground;
+  }
+
+  /* 左边说明、右边按钮的一行 */
+  .action-row {
+    @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-2;
+  }
+
+  .action-text {
+    @apply text-16 text-muted-foreground;
+  }
+
+  /* 单独的几个按钮：退出登录、导出、清空 */
+  .reset-row {
+    @apply mt-2 flex flex-wrap gap-2;
+  }
+
+  .level-grid {
+    @apply grid gap-x-4 gap-y-2 sm:grid-cols-2;
+  }
+
+  /* 左边名字，中间滑块（撑满这一列），右边数值 */
+  .level-row {
+    @apply grid grid-cols-[8rem_minmax(0,1fr)_auto] items-center gap-3;
+  }
+
+  .level-row .range {
+    @apply w-full;
+  }
+
+  .level-row .range-out {
+    @apply min-w-[6rem] text-right;
+  }
+
+  /* 眼镜自检图：红蓝画面，自己带黑底 */
+  .check-wrap {
+    @apply max-w-[30rem] overflow-hidden rounded-2xl bg-black leading-none;
+  }
+
+  .check-canvas {
+    @apply block h-auto w-full;
+  }
+
+  .ruler-wrap {
+    @apply overflow-x-auto py-4;
+  }
+
+  /* 屏幕上比着尺子调的那条线：两端相距 10 厘米 */
+  .ruler-bar {
+    @apply relative h-4 border-x-2 border-foreground;
+  }
+
+  .ruler-bar::before {
+    content: "";
+    @apply absolute top-1/2 right-0 left-0 border-t border-input;
+  }
+
+  .ruler-bar i {
+    @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-16 not-italic tabular-nums whitespace-nowrap text-muted-foreground;
+  }
+
+  /* 换算结果 */
+  .derived {
+    @apply text-16 tabular-nums text-accent-foreground;
+  }
+
+  /* ============================================================
+     使用指南
+     ============================================================ */
+
+  .guide > section {
+    @apply mt-12;
+  }
+
+  .guide > .page-lede + section {
+    @apply mt-4;
+  }
+
+  .guide h2 {
+    @apply mb-3 text-32 font-semibold tracking-tight;
+  }
+
+  .guide p,
+  .guide li {
+    @apply leading-relaxed;
+  }
+
+  /* Tailwind 的基础样式去掉了列表符号，这里加回来 */
+  .guide ul {
+    @apply my-2 list-disc gap-2 pl-6;
+  }
+
+  .guide ol {
+    @apply my-2 list-decimal gap-2 pl-6;
+  }
+
+  .guide li::marker {
+    color: var(--color-faint);
+  }
+
+  .guide a {
+    @apply text-accent-foreground underline decoration-accent-foreground/40 underline-offset-4 hover:decoration-current;
+  }
+
+  /* 单独框出来的一段重点：左边一条蓝色的竖线 */
+  .callout {
+    @apply rounded-2xl border border-border border-l-4 border-l-primary bg-card p-5 shadow-card md:p-8;
+  }
+
+  .callout h2 {
+    @apply mb-4;
+  }
+
+  .callout.warn {
+    @apply border-l-warning;
+  }
+
+  .callout.warn h2 {
+    @apply text-warning;
+  }
+}

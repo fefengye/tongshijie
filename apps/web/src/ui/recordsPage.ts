@@ -7,12 +7,12 @@ import { GAMES, findGame } from "../games/registry";
 import { h } from "./dom";
 import { footer, header } from "./layout";
 
-/** 走势图的配色：网格线和坐标文字是灰色，数据线依次是蓝、橙、深灰 */
-const GRID = "#e5e7eb";
-const AXIS = "#6b7280";
+/** 走势图的配色：网格线和坐标文字是灰色，数据线是蓝色和深灰，和样式表里的主色、次要文字一致。
+ *  画布读不到样式表里的变量，改配色时要一起改 */
+const GRID = "#e3e7ed";
+const AXIS = "#4f5b6b";
 const BLUE = "#2563eb";
-const ORANGE = "#ea580c";
-const GRAY = "#4b5563";
+const GRAY = "#64748b";
 const FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
 
 interface Series {
@@ -28,15 +28,15 @@ interface Series {
 function trend(width: number, series: Series[], lowerIsBetter = false): HTMLCanvasElement | null {
   const points = series.flatMap((s) => s.points);
   if (points.length === 0) return null;
-  const w = Math.max(280, Math.round(width));
-  const hgt = 190;
+  const w = Math.max(320, Math.round(width));
+  const hgt = 240;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const canvas = h("canvas", { class: "trend-canvas", width: Math.round(w * dpr), height: Math.round(hgt * dpr) });
   // 显示尺寸交给 CSS（宽度 100%），否则会把网格的一列撑宽
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   ctx.scale(dpr, dpr);
-  const pad = { l: 36, r: 96, t: 14, b: 28 };
+  const pad = { l: 56, r: 136, t: 16, b: 40 };
   const times = points.map((p) => p[0]);
   const vals = points.map((p) => p[1]);
   const t0 = Math.min(...times);
@@ -55,7 +55,7 @@ function trend(width: number, series: Series[], lowerIsBetter = false): HTMLCanv
 
   ctx.strokeStyle = GRID;
   ctx.fillStyle = AXIS;
-  ctx.font = `400 13px ${FONT}`;
+  ctx.font = `400 16px ${FONT}`;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 1;
@@ -66,13 +66,13 @@ function trend(width: number, series: Series[], lowerIsBetter = false): HTMLCanv
     ctx.moveTo(pad.l, y);
     ctx.lineTo(w - pad.r, y);
     ctx.stroke();
-    ctx.fillText(v.toFixed(v1 < 10 ? 1 : 0), pad.l - 10, y);
+    ctx.fillText(v.toFixed(v1 < 10 ? 1 : 0), pad.l - 8, y);
   }
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText(fmtDate(t0).slice(0, 5), pad.l, hgt - 18);
+  ctx.fillText(fmtDate(t0).slice(0, 5), pad.l, hgt - 32);
   ctx.textAlign = "right";
-  ctx.fillText(fmtDate(t1).slice(0, 5), w - pad.r, hgt - 18);
+  ctx.fillText(fmtDate(t1).slice(0, 5), w - pad.r, hgt - 32);
 
   for (const s of series) {
     if (!s.points.length) continue;
@@ -87,13 +87,13 @@ function trend(width: number, series: Series[], lowerIsBetter = false): HTMLCanv
     }
     for (const [t, v] of s.points) {
       ctx.beginPath();
-      ctx.arc(X(t), Y(v), 3.5, 0, Math.PI * 2);
+      ctx.arc(X(t), Y(v), 4, 0, Math.PI * 2);
       ctx.fill();
     }
     const [lt, lv] = s.points[s.points.length - 1];
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.font = `600 13px ${FONT}`;
+    ctx.font = `600 16px ${FONT}`;
     ctx.fillText(`${s.label} ${v1 < 10 ? lv.toFixed(1) : Math.round(lv)}`, X(lt) + 8, Y(lv));
   }
   return canvas;
@@ -303,7 +303,7 @@ export function renderRecords(root: HTMLElement, stale: () => boolean): void {
     range.fill((w) =>
       trend(w, [
         { label: "集合", color: BLUE, points: toPoints(bo, true) },
-        { label: "散开", color: ORANGE, points: toPoints(bi, true) },
+        { label: "散开", color: GRAY, points: toPoints(bi, true) },
       ]),
     );
     stereo.fill((w) => trend(w, [{ label: "立体视", color: BLUE, points: toPoints([...balls, ...hidden, ...ring].sort((a, b) => a.at - b.at), true) }], true));
@@ -320,7 +320,7 @@ export function renderRecords(root: HTMLElement, stale: () => boolean): void {
       tiles,
       empty
         ? h("div", { class: "panel empty-panel" }, h("h2", null, "还没有记录"), h("p", null, "完成任意一个游戏后，成绩和趋势会出现在这里。"), h("a", { class: "btn primary", href: "#/" }, "去大厅挑一个开始"))
-        : h("div", { class: "records-body" }, dayStrip(all), h("div", { class: "trends" }, hold.section, range.section, stereo.section), list),
+        : h("div", { class: "stack" }, dayStrip(all), h("div", { class: "trends" }, hold.section, range.section, stereo.section), list),
       footer(),
     ),
   );
