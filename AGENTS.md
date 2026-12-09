@@ -1,8 +1,8 @@
 # 眼睛练习
 
 三级视功能（同时视 / 双眼融合 / 立体视）自助训练网站。靠红蓝眼镜做分眼呈现。
-pnpm 单仓：`apps/web`（Vite + TypeScript + Canvas 页面，无 UI 框架，样式用 Tailwind CSS v4）、`apps/server`（Node + Hono 接口，
-PostgreSQL + Drizzle）、`packages/shared`（前后端共用的类型和校验规则）。
+pnpm 单仓：`apps/web`（Vite + Vue 3 + TypeScript + Canvas 页面，UI 组件用 shadcn-vue，样式用 Tailwind CSS v4）、
+`apps/server`（Node + Hono 接口，PostgreSQL + Drizzle）、`packages/shared`（前后端共用的类型和校验规则）。
 
 常用命令：`pnpm dev`（开发，同时起页面和接口）、`pnpm test`（单元测试与接口测试，需要本机 PostgreSQL 在运行）、
 `pnpm run check`（类型检查）、`pnpm build`（构建页面到 `apps/web/dist/`）、`pnpm start`（生产方式，一个进程托管页面和接口）。
@@ -10,12 +10,18 @@ PostgreSQL + Drizzle）、`packages/shared`（前后端共用的类型和校验�
 安全关键约定：分眼颜色映射和视差正负号（集合 / 散开方向）定义在 `apps/web/src/core/optics.ts` 与
 `apps/web/src/core/anaglyph.ts`。符号写反会让用户朝相反方向训练，改动这两个模块必须同步更新对应的单元测试。
 
-前端样式约定（见 `docs/adr/0009`）：
+前端约定（见 `docs/adr/0009`、`docs/adr/0010`）：
 
-- 设计变量只在 `apps/web/src/styles.css` 的 `@theme` 里定义。页面和组件的样式写在 `apps/web/src/styles/` 下，
-  用 `@apply` 组合成有含义的类名（`btn primary`、`panel`、`tile`）；标记里不直接堆工具类，不写任意值。
-- 字号只用 16 的倍数档，全站最小 16；间距以 8px 为基准。
+- 页面正在逐页迁到 Vue 3，新页面写在 `apps/web/src/pages/`，组件用 `apps/web/src/components/ui` 里的 shadcn-vue；
+  加组件、改组件按 shadcn-vue 的 skill 来。还没迁的页面在 `apps/web/src/ui/`（手写 DOM），通过 `app/LegacyPage.vue` 挂在路由上。
+- Vue 页面直接在模板里写工具类和语义色（`bg-card`、`text-muted-foreground`），不写任意值，不新增组件类。
+  设计变量只在 `apps/web/src/styles.css` 里定义：Vue 层挂在 `<body class="ui">` 上，用 Tailwind 的标准刻度；
+  旧页面的根是 `.legacy-root`，在那里换回原来的刻度，样式在 `apps/web/src/styles/` 下用 `@apply` 写。
+  旧类名不能和工具类重名（`styles/legacyScope.test.ts`）。
+- 字号只用 16 的倍数档，全站最小 16；间距以 8px 为基准；按钮和控件高 40。
 - 配色按 60-30-10：蓝是唯一的主色，红、青只给站标和红蓝预览图。游戏页把变量换成深色的一套，训练画面永远是纯黑。
+- `apps/web` 的类型检查和构建用 vue-tsc，所以它的 TypeScript 是 6.x（vue-tsc 还不支持 7）；服务端和 shared 是 7。
+  模板里的表达式、类名、传给组件的参数有些是类型检查管不到的，改完要在浏览器里看。
 
 服务端约定：
 

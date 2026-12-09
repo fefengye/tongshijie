@@ -85,8 +85,8 @@ pnpm reset-password <邮箱> <新密码>      # 指定新密码
 
 ## 开发
 
-pnpm 单仓，三个包：`apps/web`（Vite + TypeScript + Canvas 页面，没有 UI 框架，样式用 Tailwind CSS v4）、`apps/server`
-（Node + Hono 接口 + PostgreSQL）、`packages/shared`（前后端共用的类型和校验规则）。
+pnpm 单仓，三个包：`apps/web`（Vite + Vue 3 + TypeScript + Canvas 页面，UI 组件用 shadcn-vue，样式用 Tailwind CSS v4；
+页面正在逐页迁到 Vue）、`apps/server`（Node + Hono 接口 + PostgreSQL）、`packages/shared`（前后端共用的类型和校验规则）。
 
 ```bash
 pnpm dev          # 同时起页面（5173）和接口（3000），页面把 /api 转给接口
@@ -108,8 +108,11 @@ pnpm backup       # 用 pg_dump 把正式库导出成 SQL 文件，默认写到 
 ```
 apps/web/src/core/       与界面无关的核心：光学换算、分眼渲染、设置、记录上报与补传、汇总、计划、接口客户端、登录状态、加油的节奏、音效与语音
 apps/web/src/games/      游戏外壳（画布循环、浮层、输入）、训练时加油形象的界面和各个游戏
-apps/web/src/ui/         首页、大厅、计划、训练记录、指南、登录、我的（含眼镜校准和本机设置）
-apps/web/src/styles.css  样式入口：设计变量（@theme）和基础样式；页面样式在 styles/ 下，按骨架、组件、页面、游戏页分开
+apps/web/src/app/        Vue 外壳：路由、登录守卫，还没迁的页面从这里原样挂进来
+apps/web/src/pages/      迁到 Vue 的页面（目前只有「我的」）
+apps/web/src/components/ui/  shadcn-vue 的组件，归本项目所有
+apps/web/src/ui/         还没迁到 Vue 的页面：首页、大厅、计划、训练记录、指南、登录
+apps/web/src/styles.css  样式入口：设计变量（@theme）和基础样式；旧页面的样式在 styles/ 下，按骨架、组件、页面、游戏页分开
 apps/server/src/         接口、认证、训练记录、计划、数据库表结构与迁移、命令行脚本
 packages/shared/src/     前后端共用的类型和表单校验
 docs/adr/                架构决策记录

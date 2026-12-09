@@ -12,6 +12,7 @@
 
 1. **仓库改为 pnpm 单仓**，三个包：
    - `apps/web`：Vite + TypeScript + Canvas 的页面，仍然没有 UI 框架。
+     （2026-12-09 修订：前端迁到 Vue 3，组件用 shadcn-vue，见 ADR-0010。）
    - `apps/server`：Node + Hono 的接口，PostgreSQL 存数据，Drizzle 管表结构和迁移。
    - `packages/shared`：前后端共用的类型和表单校验规则，不依赖浏览器或 Node 的接口。
 2. **数据存 PostgreSQL。** 迁移是 `apps/server/drizzle/` 下的 SQL 文件，服务启动时自动应用。
