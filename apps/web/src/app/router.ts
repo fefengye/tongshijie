@@ -30,7 +30,7 @@ const routes: RouteRecordRaw[] = [
   legacy("/plan", legacyPages.plan),
   legacy("/play/:id", legacyPages.game),
   page("/records", () => import("@/pages/records/RecordsPage.vue")),
-  legacy("/guide", legacyPages.guide),
+  page("/guide", () => import("@/pages/guide/GuidePage.vue")),
   // 认不出的地址回大厅
   { path: "/:pathMatch(.*)*", redirect: "/" },
 ];

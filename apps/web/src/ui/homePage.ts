@@ -2,11 +2,16 @@ import { authOptions, me } from "../core/auth";
 import { loadSettings } from "../core/settings";
 import { GAMES } from "../games/registry";
 import { CATEGORIES, CATEGORY_NAMES } from "../games/types";
+import { GUIDE_FAQ } from "../pages/guide/content";
 import { h, type Child } from "./dom";
-import { faqList, GUIDE_FAQ } from "./guidePage";
 import { card, heroDemo } from "./hub";
 import { brandLink, DISCLAIMER, footer } from "./layout";
 import { mascot } from "./mascot";
+
+/** 把一组问答排成可以点开的折叠块 */
+function faqList(items: ReadonlyArray<readonly [string, string]>): HTMLElement {
+  return h("div", { class: "faq" }, ...items.map(([q, a]) => h("details", null, h("summary", null, q), h("p", null, a))));
+}
 
 /** 第一次来的人会问的六条。使用指南里已有的五条跟在后面 */
 const FIRST_FAQ: ReadonlyArray<readonly [string, string]> = [

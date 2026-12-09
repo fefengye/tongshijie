@@ -25,11 +25,6 @@
     @apply mx-auto flex w-full max-w-page flex-1 flex-col px-4 pb-12 md:px-6 xl:px-8;
   }
 
-  /* 阅读类的页面窄一些：指南、训练记录、我的 */
-  .page.narrow {
-    @apply max-w-narrow;
-  }
-
   .page-title {
     @apply text-40 font-semibold tracking-tight;
   }

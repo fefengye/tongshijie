@@ -3,7 +3,6 @@ import { useRoute, type RouteLocationNormalizedLoaded } from "vue-router";
 import { me } from "@/core/auth";
 import { renderLogin, renderRegister } from "@/ui/authPages";
 import { renderGame } from "@/ui/gamePage";
-import { renderGuide } from "@/ui/guidePage";
 import { renderHome } from "@/ui/homePage";
 import { renderHub } from "@/ui/hub";
 import { renderPlanPage } from "@/ui/planPage";
@@ -42,5 +41,4 @@ export const legacyPages = {
   register: legacyPage((host, stale, route) => renderRegister(host, queryOf(route), stale)),
   plan: legacyPage((host, stale) => renderPlanPage(host, stale)),
   game: legacyPage((host, _stale, route) => renderGame(host, String(route.params.id), queryOf(route))),
-  guide: legacyPage((host) => renderGuide(host)),
 } as const;

@@ -1,5 +1,5 @@
 /* ============================================================
-   各页面：大厅、首页、计划、我的、使用指南
+   各页面：大厅、首页、计划
    首页和大厅的首屏各占满一屏，内容上下居中；其余页面是居中的窄栏。
    ============================================================ */
 
@@ -783,60 +783,5 @@
   /* 一小块内容的标题 */
   .form-title {
     @apply text-24 font-semibold tracking-tight;
-  }
-
-  /* ============================================================
-     使用指南
-     ============================================================ */
-
-  .guide > section {
-    @apply mt-12;
-  }
-
-  .guide > .page-lede + section {
-    @apply mt-4;
-  }
-
-  .guide h2 {
-    @apply mb-3 text-32 font-semibold tracking-tight;
-  }
-
-  .guide p,
-  .guide li {
-    @apply leading-relaxed;
-  }
-
-  /* Tailwind 的基础样式去掉了列表符号，这里加回来 */
-  .guide ul {
-    @apply my-2 list-disc gap-2 pl-6;
-  }
-
-  .guide ol {
-    @apply my-2 list-decimal gap-2 pl-6;
-  }
-
-  .guide li::marker {
-    color: var(--color-faint);
-  }
-
-  .guide a {
-    @apply text-accent-foreground underline decoration-accent-foreground/40 underline-offset-4 hover:decoration-current;
-  }
-
-  /* 单独框出来的一段重点：左边一条蓝色的竖线 */
-  .callout {
-    @apply rounded-2xl border border-border border-l-4 border-l-primary bg-card p-5 shadow-card md:p-8;
-  }
-
-  .callout h2 {
-    @apply mb-4;
-  }
-
-  .callout.warn {
-    @apply border-l-warning;
-  }
-
-  .callout.warn h2 {
-    @apply text-warning;
   }
 }

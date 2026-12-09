@@ -109,10 +109,10 @@ pnpm backup       # 用 pg_dump 把正式库导出成 SQL 文件，默认写到 
 apps/web/src/core/       与界面无关的核心：光学换算、分眼渲染、设置、记录上报与补传、汇总、计划、接口客户端、登录状态、加油的节奏、音效与语音
 apps/web/src/games/      游戏外壳（画布循环、浮层、输入）、训练时加油形象的界面和各个游戏
 apps/web/src/app/        Vue 外壳：路由、登录守卫，还没迁的页面从这里原样挂进来
-apps/web/src/pages/      迁到 Vue 的页面（目前有「我的」「训练记录」）
+apps/web/src/pages/      迁到 Vue 的页面（目前有「我的」「训练记录」「使用指南」）
 apps/web/src/components/   自己的组件：顶栏、页脚、一行式的设置项；ui/ 下面是 shadcn-vue 的组件，归本项目所有
 apps/web/src/composables/  页面共用的一段逻辑：当前的登录人、训练的汇总、忙的状态和出错提示
-apps/web/src/ui/         还没迁到 Vue 的页面：首页、大厅、计划、指南、登录
+apps/web/src/ui/         还没迁到 Vue 的页面：首页、大厅、计划、登录
 apps/web/src/styles.css  样式入口：设计变量（@theme）和基础样式；旧页面的样式在 styles/ 下，按骨架、组件、页面、游戏页分开
 apps/server/src/         接口、认证、训练记录、计划、数据库表结构与迁移、命令行脚本
 packages/shared/src/     前后端共用的类型和表单校验
