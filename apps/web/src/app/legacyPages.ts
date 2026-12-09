@@ -7,7 +7,6 @@ import { renderGuide } from "@/ui/guidePage";
 import { renderHome } from "@/ui/homePage";
 import { renderHub } from "@/ui/hub";
 import { renderPlanPage } from "@/ui/planPage";
-import { renderRecords } from "@/ui/recordsPage";
 import LegacyPage from "./LegacyPage.vue";
 
 type Draw = (host: HTMLElement, stale: () => boolean, route: RouteLocationNormalizedLoaded) => unknown;
@@ -43,6 +42,5 @@ export const legacyPages = {
   register: legacyPage((host, stale, route) => renderRegister(host, queryOf(route), stale)),
   plan: legacyPage((host, stale) => renderPlanPage(host, stale)),
   game: legacyPage((host, _stale, route) => renderGame(host, String(route.params.id), queryOf(route))),
-  records: legacyPage((host, stale) => renderRecords(host, stale)),
   guide: legacyPage((host) => renderGuide(host)),
 } as const;

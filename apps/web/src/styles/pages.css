@@ -1,5 +1,5 @@
 /* ============================================================
-   各页面：大厅、首页、训练记录、计划、我的、使用指南
+   各页面：大厅、首页、计划、我的、使用指南
    首页和大厅的首屏各占满一屏，内容上下居中；其余页面是居中的窄栏。
    ============================================================ */
 
@@ -474,33 +474,10 @@
   }
 
   /* ============================================================
-     训练记录
+     计划
      ============================================================ */
 
-  /* 顶上的几个数 */
-  .tiles {
-    @apply grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5;
-  }
-
-  .tile {
-    @apply min-w-0 rounded-2xl border border-border bg-card p-4 shadow-card md:p-6;
-  }
-
-  /* 窄屏时「近 7 天」占后两个的位置，平板上占一行 */
-  .tile.wide {
-    @apply col-span-2 xl:col-span-1;
-  }
-
-  .tile-value {
-    /* 数字在上、单位在下：五列并排时卡片很窄，带单位的数字放不下一行 */
-    @apply flex flex-col text-40 leading-none font-semibold tabular-nums md:text-48;
-  }
-
-  .tile-value small {
-    @apply mt-1 text-16 leading-tight font-normal text-muted-foreground;
-  }
-
-  /* 白色卡片 */
+  /* 白色卡片。训练记录页原来也在用，那一页迁到 Vue 以后只剩计划页 */
   .panel {
     @apply min-w-0 rounded-2xl border border-border bg-card p-4 shadow-card md:p-6;
   }
@@ -508,140 +485,6 @@
   .panel h2 {
     @apply text-24 font-semibold tracking-tight;
   }
-
-  .panel h2 small {
-    @apply ml-2 text-16 font-normal text-muted-foreground;
-  }
-
-  .panel-note {
-    @apply mt-1 text-16 text-muted-foreground;
-  }
-
-  .empty-panel {
-    @apply grid grid-cols-1 justify-items-start gap-2 text-muted-foreground;
-  }
-
-  .empty-panel h2 {
-    @apply text-foreground;
-  }
-
-  .empty-panel .btn {
-    @apply mt-2;
-  }
-
-  .empty-line {
-    @apply mt-3 text-muted-foreground;
-  }
-
-  /* 三张走势图：前两张并排，第三张占满一行 */
-  .trends {
-    @apply grid gap-4 lg:grid-cols-2;
-  }
-
-  .trend {
-    @apply min-w-0;
-  }
-
-  .trend:last-child:nth-child(odd) {
-    @apply lg:col-span-2;
-  }
-
-  .trend-canvas {
-    @apply mt-3 block h-auto w-full;
-  }
-
-  /* 最近 30 天，一格一天：蓝色越深，那天练得越多 */
-  .day-strip {
-    @apply mt-4 grid grid-cols-30 gap-1;
-  }
-
-  .day-cell {
-    @apply block aspect-square w-full rounded-[4px] bg-secondary;
-  }
-
-  .day-cell.l1 {
-    @apply bg-primary/25;
-  }
-
-  .day-cell.l2 {
-    @apply bg-primary/55;
-  }
-
-  .day-cell.l3 {
-    @apply bg-primary;
-  }
-
-  .day-legend,
-  .cal-legend {
-    @apply mt-3 flex flex-wrap gap-x-4 gap-y-1 text-16 text-muted-foreground;
-  }
-
-  .day-legend-item,
-  .cal-legend-item {
-    @apply inline-flex items-center gap-2;
-  }
-
-  .day-legend-item .day-cell {
-    @apply w-3;
-  }
-
-  /* 记录列表 */
-  .list-head {
-    @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-3;
-  }
-
-  .list-head h2 {
-    @apply flex items-baseline gap-2;
-  }
-
-  .filters {
-    @apply flex flex-wrap items-center gap-x-3 gap-y-2;
-  }
-
-  /* 表格外面包一层：窄屏时表格自己横向滚动 */
-  .table-wrap {
-    @apply mt-2 overflow-x-auto;
-  }
-
-  .history {
-    @apply w-full min-w-[40rem] border-collapse text-16;
-  }
-
-  .history th {
-    @apply border-b border-input px-2 py-3 text-left text-16 font-semibold whitespace-nowrap text-muted-foreground;
-  }
-
-  .history td {
-    @apply border-b border-border px-2 py-3 align-middle;
-  }
-
-  /* 两头贴着卡片的内容：时间不折成两行 */
-  .history th:first-child,
-  .history td:first-child {
-    @apply pl-0 whitespace-nowrap;
-  }
-
-  .history th:last-child,
-  .history td:last-child {
-    @apply pr-0;
-  }
-
-  .history tr:last-child td {
-    @apply border-b-0;
-  }
-
-  /* 时间不折成两行 */
-  .history .num {
-    @apply whitespace-nowrap tabular-nums text-muted-foreground;
-  }
-
-  .panel > .reset-row {
-    @apply mt-3;
-  }
-
-  /* ============================================================
-     计划
-     ============================================================ */
 
   /* 进行中的计划：概况 */
   .plan-summary-top {
@@ -917,7 +760,7 @@
   }
 
   /* ============================================================
-     各页共用的小件：提示条、小标题、单独排的几个按钮
+     各页共用的小件：提示条、小标题
      ============================================================ */
 
   .page > .notice-banner {
@@ -940,11 +783,6 @@
   /* 一小块内容的标题 */
   .form-title {
     @apply text-24 font-semibold tracking-tight;
-  }
-
-  /* 单独排在下面的几个按钮 */
-  .reset-row {
-    @apply mt-2 flex flex-wrap gap-2;
   }
 
   /* ============================================================

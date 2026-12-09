@@ -13,7 +13,8 @@ pnpm 单仓：`apps/web`（Vite + Vue 3 + TypeScript + Canvas 页面，UI 组件
 前端约定（见 `docs/adr/0009`、`docs/adr/0010`、`docs/adr/0011`）：
 
 - 页面正在逐页迁到 Vue 3，新页面写在 `apps/web/src/pages/`，组件用 `apps/web/src/components/ui` 里的 shadcn-vue；
-  加组件、改组件按 shadcn-vue 的 skill 来。还没迁的页面在 `apps/web/src/ui/`（手写 DOM），通过 `app/LegacyPage.vue` 挂在路由上。
+  加组件、改组件按 shadcn-vue 的 skill 来。还没迁的页面在 `apps/web/src/ui/`（手写 DOM），通过 `app/LegacyPage.vue` 挂在路由上；
+  迁到 Vue 的页面在 `app/router.ts` 里用 `page()` 挂上去（按页拆包，进到那一页才取）。
 - 版式照 `docs/adr/0011`：顶部导航（`components/AppHeader.vue`）加 1440 宽的版面，页脚用 `AppFooter.vue`。
   一组输入框的操作用弹窗，回不了头的操作用确认框，结果用浮动提示，按钮忙时禁用（`composables/useAction.ts`）；
   不要用浏览器自带的提示框。

@@ -55,6 +55,8 @@
 
   /* ---------- 圆角：小件 8，控件 16，卡片 24 ---------- */
   --radius-*: initial;
+  /* 4 只给很小的格子（每天一格的训练格） */
+  --radius-xs: 0.25rem;
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
