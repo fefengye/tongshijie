@@ -4,8 +4,20 @@
    ============================================================ */
 
 @layer components {
-  #app {
+  /* 旧页面的根：Vue 外壳把它们原样挂在这里（见 src/app）。整站至少一屏高：顶栏在上，内容水平居中，页脚贴底。
+     <body> 上是 Vue 那一层（.ui）的刻度和颜色，旧页面在这里换回自己的一套，取值和入口 @theme 里的一样 */
+  .legacy-root {
     @apply flex min-h-dvh flex-col overflow-x-clip;
+    --spacing: 0.5rem;
+    --color-accent: #dce8fd;
+    --color-accent-foreground: #1d4ed8;
+    --color-secondary: #e8ecf1;
+    --color-input: #cdd4de;
+    --radius-sm: 0.5rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.25rem;
+    --radius-2xl: 1.5rem;
   }
 
   /* 页面容器：水平居中、两侧留白。flex-1 吃掉顶栏和页脚之外的高度，内容不满一屏时页脚就贴在底上 */
@@ -142,7 +154,7 @@
   }
 
   /* 登录页的页脚不在 .page 里：居中，贴在卡片下面 */
-  #app > .footer {
+  .legacy-root > .footer {
     @apply mx-auto w-full max-w-auth border-0 px-4 pt-0 pb-4 text-center;
   }
 

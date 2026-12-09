@@ -1,5 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_TABS, accountTab, loginRedirect, parseHash } from "./router";
+import { ACCOUNT_TABS, accountTab, entryRedirect, safeNext } from "./router";
+
+describe("打开一个地址时要不要先改去别处", () => {
+  it("没登录：根地址、首页、登录页和注册页不用去登录", () => {
+    expect(entryRedirect("/", {}, false)).toBeNull();
+    expect(entryRedirect("/home", {}, false)).toBeNull();
+    expect(entryRedirect("/login", { next: "/play/tiger-cage" }, false)).toBeNull();
+    expect(entryRedirect("/register", {}, false)).toBeNull();
+  });
+
+  it("没登录：别的页面先去登录，登录后回到原来要去的页面", () => {
+    expect(entryRedirect("/play/trace-lines", {}, false)).toEqual({ path: "/login", query: { next: "/play/trace-lines" } });
+    expect(entryRedirect("/account/device", {}, false)).toEqual({ path: "/login", query: { next: "/account/device" } });
+    expect(entryRedirect("/guide", {}, false)).toEqual({ path: "/login", query: { next: "/guide" } });
+  });
+
+  it("已登录：打开登录页和注册页就回大厅，或者 next 指定的页面", () => {
+    expect(entryRedirect("/login", {}, true)).toEqual({ path: "/" });
+    expect(entryRedirect("/register", { next: "/account" }, true)).toEqual({ path: "/account" });
+  });
+
+  it("next 只认站内的路径，不能把人带去别的网站", () => {
+    expect(safeNext("//evil.example")).toBe("/");
+    expect(safeNext("https://evil.example")).toBe("/");
+    expect(safeNext(null)).toBe("/");
+  });
+
+  it("旧地址直达「我的」里的本机设置", () => {
+    expect(entryRedirect("/settings", {}, true)).toEqual({ path: "/account/device" });
+    expect(entryRedirect("/account", { go: "device" }, true)).toEqual({ path: "/account/device" });
+    expect(entryRedirect("/account", {}, true)).toBeNull();
+  });
+});
 
 describe("「我的」页地址的第二段是哪一项", () => {
   it("五项都认得", () => {
@@ -9,26 +41,5 @@ describe("「我的」页地址的第二段是哪一项", () => {
   it("没写或认不出就是第一项", () => {
     expect(accountTab(undefined)).toBe("security");
     expect(accountTab("settings")).toBe("security");
-  });
-});
-
-describe("没登录时要不要先去登录", () => {
-  it("直接打开根地址不用去登录：没登录的人看到的是首页", () => {
-    expect(loginRedirect(parseHash(""))).toBeNull();
-    expect(loginRedirect(parseHash("#/"))).toBeNull();
-  });
-
-  it("首页、登录页和注册页本来就是公开的", () => {
-    expect(loginRedirect(parseHash("#/home"))).toBeNull();
-    expect(loginRedirect(parseHash("#/login?next=%2Fplay%2Ftiger-cage"))).toBeNull();
-    expect(loginRedirect(parseHash("#/register"))).toBeNull();
-  });
-
-  it("别的页面先去登录，登录后回到原来要去的页面", () => {
-    expect(loginRedirect(parseHash("#/play/trace-lines"))).toBe("#/login?next=%2Fplay%2Ftrace-lines");
-    expect(loginRedirect(parseHash("#/account?go=device"))).toBe("#/login?next=%2Faccount");
-    // 第二段是「我的」里的哪一项，登录后要原样回去
-    expect(loginRedirect(parseHash("#/account/device"))).toBe("#/login?next=%2Faccount%2Fdevice");
-    expect(loginRedirect(parseHash("#/guide"))).toBe("#/login?next=%2Fguide");
   });
 });

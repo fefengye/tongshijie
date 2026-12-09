@@ -1,15 +1,10 @@
 import { loginSchema, registerSchema } from "@eye/shared";
 import { afterSignIn, authOptions, login, register } from "../core/auth";
-import { navigate } from "../core/router";
+import { navigate, safeNext } from "../core/router";
 import { h } from "./dom";
 import { footer } from "./layout";
 import { offlineCard } from "./offline";
 import { authCard, note, submitForm, textField, validateForm, type Fields } from "./parts";
-
-/** 登录后要去的页面：只认站内的相对路径，防止被带去别的网站 */
-export function safeNext(raw: string | null): string {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? `#${raw}` : "#/";
-}
 
 export function renderLogin(root: HTMLElement, query: URLSearchParams): void {
   const next = safeNext(query.get("next"));

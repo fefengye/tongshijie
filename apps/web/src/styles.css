@@ -19,6 +19,12 @@
 @import "./styles/components.css";
 @import "./styles/pages.css";
 @import "./styles/game.css";
+/* shadcn-vue 的基础样式：只增加变体和工具类（进出场动画、滚动渐隐），不改任何已有的规则 */
+@import "tw-animate-css";
+@import "shadcn-vue/tailwind.css";
+
+/* 框架组件里写了 dark: 开头的类。站内不做深色模式，这里让它们不跟着系统的深色设置走 */
+@custom-variant dark (&:is(.dark *));
 
 @theme {
   /* ---------- 字号：8 像素的倍数 ---------- */
@@ -108,6 +114,36 @@
 
   /* 顶栏的高度：首屏要占满一屏时从这里减掉 */
   --header-h: 5rem;
+
+  /* ---------- 框架组件（shadcn-vue）要用的变量 ----------
+     只补上面没有的名字，已有的（背景、主色、圆角……）一个都没动，旧页面的值不变。
+     Vue 页面这一层自己的取值写在下面 .ui 里。 */
+  /* 框架组件按它的习惯写了 xs / sm / base 三档小字，这里都归到 16：全站最小 16 */
+  --text-xs: 1rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+
+  --radius-3xl: 2rem;
+  --radius-4xl: 2.5rem;
+
+  --color-popover: #ffffff;
+  --color-popover-foreground: #111827;
+  --color-card-foreground: #111827;
+  --color-secondary-foreground: #111827;
+  --color-ring: #2563eb;
+
+  /* 侧栏（Sidebar 组件）自己的一套，取值和卡片、主色一致 */
+  --color-sidebar: #ffffff;
+  --color-sidebar-foreground: #111827;
+  --color-sidebar-primary: #2563eb;
+  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-accent: #eef1f5;
+  --color-sidebar-accent-foreground: #111827;
+  --color-sidebar-border: #e3e7ed;
+  --color-sidebar-ring: #2563eb;
 }
 
 @layer base {
@@ -135,6 +171,99 @@
   ::selection {
     background: var(--color-accent);
     color: var(--color-accent-foreground);
+  }
+
+  /* ---------- Vue 页面这一层（shadcn-vue 组件）----------
+     <body> 带 .ui。框架组件是按 Tailwind 的标准刻度和它自己的颜色语义写的：
+     - 间距 1 单位是 4 像素（取间距时仍用 8 的倍数）
+     - accent 是悬停时的灰底（旧样式里 accent 是浅蓝，accent-foreground 是蓝色文字）
+     - 圆角：控件 8（md）、卡片 16（xl）
+     组件既读带 color- 前缀的一组（工具类用），也直接读不带前缀的原始变量，两组都要给。
+     旧页面挂在 .legacy-root 上，在那里换回自己的一套，见 styles/layout.css。 */
+  .ui {
+    --spacing: 0.25rem;
+
+    --background: #f4f6f8;
+    --foreground: #111827;
+    --card: #ffffff;
+    --card-foreground: #111827;
+    --popover: #ffffff;
+    --popover-foreground: #111827;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --secondary: #eef1f5;
+    --secondary-foreground: #111827;
+    --muted: #eef1f5;
+    --muted-foreground: #4f5b6b;
+    --accent: #e8ecf1;
+    --accent-foreground: #111827;
+    --destructive: #dc2626;
+    --border: #e3e7ed;
+    --input: #e3e7ed;
+    --ring: #2563eb;
+    --radius: 0.5rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #111827;
+    --sidebar-primary: #2563eb;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #eef1f5;
+    --sidebar-accent-foreground: #111827;
+    --sidebar-border: #e3e7ed;
+    --sidebar-ring: #2563eb;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    --radius-sm: 0.5rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+    --radius-2xl: 1.5rem;
+    --radius-3xl: 2rem;
+    --radius-4xl: 2.5rem;
+
+    /* 浮动提示（vue-sonner）按这几个变量配色：白底、普通的描边和字 */
+    --normal-bg: var(--popover);
+    --normal-text: var(--popover-foreground);
+    --normal-border: var(--border);
+    --success-bg: var(--popover);
+    --success-text: var(--popover-foreground);
+    --success-border: var(--border);
+    --error-bg: var(--popover);
+    --error-text: var(--popover-foreground);
+    --error-border: var(--border);
+  }
+
+  /* 框架组件的描边不写颜色，靠这一条给默认值和焦点环的颜色。旧页面不在范围内 */
+  .ui :not(.legacy-root, .legacy-root *),
+  .ui :not(.legacy-root, .legacy-root *)::before,
+  .ui :not(.legacy-root, .legacy-root *)::after {
+    border-color: var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
   }
 }
 

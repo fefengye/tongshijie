@@ -18,7 +18,7 @@ import { makeAnaglyph } from "./layout";
 import { field, note, segmented } from "./parts";
 
 /** 眼镜自检图：两个词分别只给一只眼看 */
-function drawCheck(eyes: Anaglyph): void {
+export function drawCheck(eyes: Anaglyph): void {
   const w = eyes.width;
   const hgt = eyes.height;
   eyes.clear();
