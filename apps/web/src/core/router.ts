@@ -26,6 +26,15 @@ export function loginRedirect(r: Route): string | null {
   return `#/login?next=${encodeURIComponent(r.path)}`;
 }
 
+/** 「我的」页的菜单项，顺序就是菜单里的顺序。地址里写的是这些 key：#/account/device */
+export const ACCOUNT_TABS = ["security", "profile", "glasses", "device", "data"] as const;
+export type AccountTab = (typeof ACCOUNT_TABS)[number];
+
+/** 地址第二段对应的菜单项。没写或认不出就是第一项 */
+export function accountTab(segment: string | undefined): AccountTab {
+  return ACCOUNT_TABS.find((t) => t === segment) ?? ACCOUNT_TABS[0];
+}
+
 export function navigate(to: string): void {
   const hash = to.startsWith("#") ? to : `#${to}`;
   if (location.hash === hash) {

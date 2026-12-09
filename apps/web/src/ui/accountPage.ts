@@ -2,7 +2,7 @@ import { changePasswordSchema, NICKNAME_MAX, type Eye } from "@eye/shared";
 import { changePassword, logout, me, revokeOthers, updateProfile } from "../core/auth";
 import { flash, takeFlash } from "../core/flash";
 import { discardRejected, rejectedCount } from "../core/recorder";
-import { navigate } from "../core/router";
+import { ACCOUNT_TABS, navigate, type AccountTab } from "../core/router";
 import { h } from "./dom";
 import { footer, header } from "./layout";
 import { act, field, note, reportError, segmented, section, textField, validateForm, type Fields } from "./parts";
@@ -21,7 +21,16 @@ function actionRow(text: string, button: HTMLElement): HTMLElement {
 /** 按钮动作出错时没有需要标注的输入框 */
 const NO_FIELDS: Fields = {};
 
-export function renderAccount(root: HTMLElement, query: URLSearchParams): void {
+/** 菜单上的名字，一项对应 core/router 的 ACCOUNT_TABS 里的一项 */
+const TAB_TITLES: Record<AccountTab, string> = {
+  security: "账号与安全",
+  profile: "基本资料",
+  glasses: "眼镜校准",
+  device: "本机设置",
+  data: "数据",
+};
+
+export function renderAccount(root: HTMLElement, tab: AccountTab): void {
   const m = me();
   if (!m) return;
   const created = new Date(m.user.createdAt);
@@ -130,7 +139,8 @@ export function renderAccount(root: HTMLElement, query: URLSearchParams): void {
   );
 
   // ---- 05 数据 ----
-  const rejected = rejectedCount();  const discardBtn = h(
+  const rejected = rejectedCount();
+  const discardBtn = h(
     "button",
     {
       class: "btn small danger",
@@ -139,19 +149,70 @@ export function renderAccount(root: HTMLElement, query: URLSearchParams): void {
         if (!window.confirm(`确定丢弃这 ${rejected} 条服务器无法接收的记录吗？丢弃后找不回来。`)) return;
         discardRejected();
         flash("已丢弃");
-        navigate("#/account");
+        navigate("#/account/data");
       },
     },
     "丢弃这些记录",
   );
 
-  const deviceSection = section(
-    "本机设置",
-    h("p", { class: "field-hint" }, "观看距离和屏幕尺寸跟这台设备有关，只保存在本机，不跟账号走。换一台电脑或平板要重新调。"),
-    ...deviceBody(),
+  // 五节都建好，一次只显示菜单选中的那一节
+  const panels: Record<AccountTab, HTMLElement> = {
+    security: section(
+      "账号与安全",
+      h("dl", { class: "info-rows" }, h("dt", null, "账号"), h("dd", null, m.user.email), h("dt", null, "注册时间"), h("dd", null, createdText)),
+      block("修改密码", pwdForm),
+      block("其他设备", actionRow("让别的手机、平板或电脑上的登录全部失效，当前这台保持登录。", revokeBtn), revokeNote.el),
+      logoutNote.el,
+      h("div", { class: "reset-row" }, logoutBtn),
+    ),
+    profile: section("基本资料", block("昵称", nickForm), field("非主视眼", eyeSeg, "只是资料，不影响任何训练逻辑。"), eyeNote.el),
+    glasses: section("眼镜校准", ...glassesBody()),
+    device: section(
+      "本机设置",
+      h("p", { class: "field-hint" }, "观看距离和屏幕尺寸跟这台设备有关，只保存在本机，不跟账号走。换一台电脑或平板要重新调。"),
+      ...deviceBody(),
+    ),
+    data: section(
+      "数据",
+      h("p", { class: "field-hint" }, "训练记录保存在服务器上，只有登录了这个账号才能查看。可以随时导出一个 JSON 文件，里面有账号资料、眼镜设置和全部训练记录。"),
+      rejected
+        ? h("div", { class: "action-row" }, h("p", { class: "action-text" }, `有 ${rejected} 条记录服务器无法接收，留在这台设备的浏览器里。`), discardBtn)
+        : null,
+      h("div", { class: "reset-row" }, h("a", { class: "btn", href: "/api/export", download: "eye-exercise-export.json" }, "导出我的数据")),
+    ),
+  };
+
+  let current = tab;
+  // 菜单项是普通的链接：按了修饰键（比如新标签页打开）照常走链接，浏览器的前进后退会让页面重建。
+  // 普通点击只记下新地址、换显示的那一节，页面不重建，填了一半的密码和昵称不会丢
+  const links = ACCOUNT_TABS.map((key) =>
+    h(
+      "a",
+      {
+        class: "settings-link",
+        href: `#/account/${key}`,
+        onclick: (e: MouseEvent) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          if (key === current) return;
+          history.pushState(null, "", `#/account/${key}`);
+          show(key);
+          window.scrollTo(0, 0);
+        },
+      },
+      TAB_TITLES[key],
+    ),
   );
-  // 大厅的"先去准备"会跳到这里
-  deviceSection.id = "device";
+  const show = (next: AccountTab) => {
+    current = next;
+    ACCOUNT_TABS.forEach((key, i) => {
+      panels[key].hidden = key !== next;
+      links[i].classList.toggle("active", key === next);
+      if (key === next) links[i].setAttribute("aria-current", "page");
+      else links[i].removeAttribute("aria-current");
+    });
+  };
+  show(tab);
 
   root.append(
     header("account"),
@@ -161,30 +222,14 @@ export function renderAccount(root: HTMLElement, query: URLSearchParams): void {
       h("h1", { class: "page-title" }, "我的"),
       h("p", { class: "page-lede" }, "账号、登录安全、基本资料，以及眼镜和这台设备的设置。"),
       text ? h("p", { class: "notice-banner ok" }, text) : null,
-      section(
-        "账号与安全",
-        h("dl", { class: "info-rows" }, h("dt", null, "账号"), h("dd", null, m.user.email), h("dt", null, "注册时间"), h("dd", null, createdText)),
-        block("修改密码", pwdForm),
-        block("其他设备", actionRow("让别的手机、平板或电脑上的登录全部失效，当前这台保持登录。", revokeBtn), revokeNote.el),
-        logoutNote.el,
-        h("div", { class: "reset-row" }, logoutBtn),
-      ),
-      section("基本资料", block("昵称", nickForm), field("非主视眼", eyeSeg, "只是资料，不影响任何训练逻辑。"), eyeNote.el),
-      section("眼镜校准", ...glassesBody()),
-      deviceSection,
-      section(
-        "数据",
-        h("p", { class: "field-hint" }, "训练记录保存在服务器上，只有登录了这个账号才能查看。可以随时导出一个 JSON 文件，里面有账号资料、眼镜设置和全部训练记录。"),
-        rejected
-          ? h("div", { class: "action-row" }, h("p", { class: "action-text" }, `有 ${rejected} 条记录服务器无法接收，留在这台设备的浏览器里。`), discardBtn)
-          : null,
-        h("div", { class: "reset-row" }, h("a", { class: "btn", href: "/api/export", download: "eye-exercise-export.json" }, "导出我的数据")),
+      h(
+        "div",
+        { class: "settings-layout" },
+        h("nav", { class: "settings-menu", "aria-label": "我的" }, ...links),
+        h("div", { class: "settings-panels" }, ...ACCOUNT_TABS.map((key) => panels[key])),
       ),
       footer(),
     ),
   );
   document.title = "我的 · 眼睛练习";
-
-  // 从大厅的"先去准备"进来时直接滚到本机设置。等页面挂载完再滚：挂载时会把滚动条复位到顶部
-  if (query.get("go") === "device") setTimeout(() => deviceSection.scrollIntoView(), 0);
 }

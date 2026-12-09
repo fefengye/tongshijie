@@ -321,7 +321,7 @@ export function renderHub(root: HTMLElement): () => void {
         "div",
         { class: "hero-actions" },
         h("a", { class: "btn primary lg", href: planCall ? planCall.startHref : "#/plan" }, planCall ? planCall.startLabel : "制定训练计划"),
-        h("a", { class: "btn lg", href: settings.ready ? "#/guide" : "#/account?go=device" }, settings.ready ? "怎么练" : "先去准备"),
+        h("a", { class: "btn lg", href: settings.ready ? "#/guide" : "#/account/device" }, settings.ready ? "怎么练" : "先去准备"),
       ),
       vitals(),
     ),

@@ -1,7 +1,7 @@
 import "./styles.css";
 import { afterSignIn, boot, me, onAuthChange } from "./core/auth";
 import { flushOutbox } from "./core/recorder";
-import { loginRedirect, navigate, onRoute, parseHash, type Route } from "./core/router";
+import { accountTab, loginRedirect, navigate, onRoute, parseHash, type Route } from "./core/router";
 import { renderLogin, renderRegister, safeNext } from "./ui/authPages";
 import { renderAccount } from "./ui/accountPage";
 import { renderGame } from "./ui/gamePage";
@@ -46,13 +46,17 @@ function route(r: Route): void {
 
   if (head === "login") return mount((root) => renderLogin(root, r.query));
   if (head === "register") return mount((root, stale) => void renderRegister(root, r.query, stale));
-  if (head === "account") return mount((root) => renderAccount(root, r.query));
+  if (head === "account") {
+    // 大厅的「先去准备」以前链到 #/account?go=device，这样的旧链接继续直达本机设置
+    if (r.query.get("go") === "device") return navigate("#/account/device");
+    return mount((root) => renderAccount(root, accountTab(id)));
+  }
   if (head === "plan") return mount((root, stale) => renderPlanPage(root, stale));
   if (head === "play" && id) return mount((root) => renderGame(root, id, r.query));
   if (head === "records") return mount((root, stale) => renderRecords(root, stale));
   if (head === "guide") return mount(renderGuide);
-  // 设置已经并入「我的」。旧书签和链接转到那里的本机设置一节
-  if (head === "settings") return navigate("#/account?go=device");
+  // 设置已经并入「我的」。旧书签和链接直达那里的本机设置
+  if (head === "settings") return navigate("#/account/device");
   return mount(renderHub);
 }
 

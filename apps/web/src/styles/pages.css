@@ -916,17 +916,8 @@
   }
 
   /* ============================================================
-     我的（设置）：一节一个小标题，节和节之间靠留白分开，不画线
+     我的：左边是菜单，右边是选中的那一节，一次只显示一节
      ============================================================ */
-
-  .settings-section {
-    @apply mt-16 grid grid-cols-1 gap-4;
-  }
-
-  /* 紧跟在页面说明后面的第一节离得近一些 */
-  .page > .page-lede + .settings-section {
-    @apply mt-5;
-  }
 
   .page > .notice-banner {
     @apply mt-2;
@@ -934,6 +925,49 @@
 
   .page > .notice-banner + * {
     @apply mt-5;
+  }
+
+  /* 窄屏时菜单横排在内容上面，排不下就折行；1024 起菜单 11rem 竖排在左边 */
+  .settings-layout {
+    @apply grid grid-cols-1 gap-x-4 gap-y-4 lg:grid-cols-[11rem_minmax(0,1fr)];
+  }
+
+  /* 紧跟在页面说明后面的版式离得近一些 */
+  .page > .page-lede + .settings-layout {
+    @apply mt-5;
+  }
+
+  /* 内容区不撑破自己这一栏：比屏幕宽的东西（尺子那条线）在节里面滚动 */
+  .settings-panels {
+    @apply min-w-0;
+  }
+
+  /* 菜单不包卡片，每项 48 高 */
+  .settings-menu {
+    @apply flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap lg:gap-0;
+  }
+
+  /* 窄屏是圆角的小块；宽屏左边那条竖线要直，所以不圆角 */
+  .settings-link {
+    @apply inline-flex h-6 items-center rounded-lg px-2 text-16 whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary lg:rounded-none lg:border-l-4 lg:border-l-transparent;
+  }
+
+  .settings-link:hover {
+    @apply text-foreground;
+  }
+
+  /* 选中项：窄屏是浅蓝底；宽屏是蓝色加粗字，左边一条蓝条 */
+  .settings-link.active {
+    @apply bg-accent font-semibold text-accent-foreground hover:bg-accent lg:border-l-primary lg:bg-transparent lg:hover:bg-secondary;
+  }
+
+  .settings-section {
+    @apply grid grid-cols-1 gap-4;
+  }
+
+  /* 没选中的节不占位置。.settings-section 自己是 grid，要写明才盖得住 */
+  .settings-section[hidden] {
+    @apply hidden;
   }
 
   .settings-head h2 {
@@ -945,9 +979,9 @@
     @apply max-w-[36rem];
   }
 
-  /* 上面那条只收单栏的表单（昵称）；并排几栏的表单（改密码）不收 */
+  /* 上面那条只收单栏的表单（昵称）；并排几栏的表单（改密码）不收。1024 起右边少了菜单的 11rem，每一栏最窄收到 13rem，三个输入框仍排得下 */
   .settings-section .form-row {
-    @apply max-w-none;
+    @apply max-w-none lg:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))];
   }
 
   /* 一小块带标题的表单或操作 */
@@ -981,13 +1015,14 @@
     @apply mt-2 flex flex-wrap gap-2;
   }
 
+  /* 窄屏排两列。1024 起左边有菜单，内容区不够两列排开，改成一条一行 */
   .level-grid {
-    @apply grid gap-x-4 gap-y-2 sm:grid-cols-2;
+    @apply grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-1;
   }
 
-  /* 左边名字，中间滑块（撑满这一列），右边数值 */
+  /* 左边名字，中间滑块，右边数值。1024 起一条一行，行宽保持原来一列的宽度 */
   .level-row {
-    @apply grid grid-cols-[8rem_minmax(0,1fr)_auto] items-center gap-3;
+    @apply grid grid-cols-[8rem_minmax(0,1fr)_auto] items-center gap-3 lg:max-w-[28rem];
   }
 
   .level-row .range {
