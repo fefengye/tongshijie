@@ -1,9 +1,7 @@
 import { defineComponent, h, type Component } from "vue";
 import { useRoute, type RouteLocationNormalizedLoaded } from "vue-router";
 import { me } from "@/core/auth";
-import { accountTab } from "@/core/router";
 import { renderLogin, renderRegister } from "@/ui/authPages";
-import { renderAccount } from "@/ui/accountPage";
 import { renderGame } from "@/ui/gamePage";
 import { renderGuide } from "@/ui/guidePage";
 import { renderHome } from "@/ui/homePage";
@@ -43,7 +41,6 @@ export const legacyPages = {
   home: legacyPage((host, stale) => renderHome(host, stale)),
   login: legacyPage((host, _stale, route) => renderLogin(host, queryOf(route))),
   register: legacyPage((host, stale, route) => renderRegister(host, queryOf(route), stale)),
-  account: legacyPage((host, _stale, route) => renderAccount(host, accountTab(first(route.params.tab)))),
   plan: legacyPage((host, stale) => renderPlanPage(host, stale)),
   game: legacyPage((host, _stale, route) => renderGame(host, String(route.params.id), queryOf(route))),
   records: legacyPage((host, stale) => renderRecords(host, stale)),

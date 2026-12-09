@@ -3,36 +3,7 @@ import { ApiError, messageOf } from "../core/api";
 import { h } from "./dom";
 import { mascot } from "./mascot";
 
-/** 一组互斥的按钮（单选）。set 用来在程序里改选中项（比如恢复默认值之后） */
-export interface Segmented<T> extends HTMLElement {
-  set(value: T | null): void;
-}
-
-/** initial 为 null 时一个都不选 */
-export function segmented<T>(options: ReadonlyArray<readonly [T, string]>, initial: T | null, onPick: (v: T) => void): Segmented<T> {
-  const buttons = options.map(([v, label]) =>
-    h("button", {
-      class: "seg",
-      type: "button",
-      role: "radio",
-      onclick: () => {
-        set(v);
-        onPick(v);
-      },
-    }, label),
-  );
-  const set = (current: T | null) => {
-    buttons.forEach((b, i) => {
-      const on = options[i][0] === current;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-checked", String(on));
-    });
-  };
-  set(initial);
-  return Object.assign(h("div", { class: "segmented", role: "radiogroup" }, ...buttons), { set });
-}
-
-/** 设置页里的一节：一个小标题，下面是若干表单或操作 */
+/** 一小节：一个小标题，下面是若干内容 */
 export function section(title: string, ...body: Array<Node | null | false | undefined>): HTMLElement {
   return h(
     "section",
@@ -40,18 +11,6 @@ export function section(title: string, ...body: Array<Node | null | false | unde
     h("header", { class: "settings-head" }, h("h2", null, title)),
     ...body.filter((b): b is Node => !!b),
   );
-}
-
-/** 一项设置：标题、控件、可选的说明。输入框用 label 包住控件，点标题就能聚焦 */
-export function field(label: string, control: HTMLElement, hint?: string): HTMLElement {
-  const caption = h("span", { class: "field-label" }, label);
-  const note = hint ? h("p", { class: "field-hint" }, hint) : null;
-  // 分段按钮组不能包在 label 里：label 只认第一个按钮，点标题文字会误触发它
-  if (control.getAttribute("role") === "radiogroup") {
-    control.setAttribute("aria-label", label);
-    return h("div", { class: "field" }, caption, control, note);
-  }
-  return h("label", { class: "field" }, caption, control, note);
 }
 
 /** 带标签和错误提示的文本输入框 */

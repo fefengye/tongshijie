@@ -1,18 +1,31 @@
 import { createRouter, createWebHashHistory, type RouteLocationNormalizedLoaded, type RouteRecordRaw } from "vue-router";
+import type { Component } from "vue";
 import { me, onAuthChange } from "@/core/auth";
 import { entryRedirect } from "@/core/router";
+import AccountPage from "@/pages/account/AccountPage.vue";
 import { legacyPages } from "./legacyPages";
 
+declare module "vue-router" {
+  interface RouteMeta {
+    /** 还没迁到 Vue 的页面：地址一变（包括查询参数）就要整页重画 */
+    redraw?: boolean;
+  }
+}
+
+function legacy(path: string, page: Component): RouteRecordRaw {
+  return { path, component: page, meta: { redraw: true } };
+}
+
 const routes: RouteRecordRaw[] = [
-  { path: "/", component: legacyPages.root },
-  { path: "/home", component: legacyPages.home },
-  { path: "/login", component: legacyPages.login },
-  { path: "/register", component: legacyPages.register },
-  { path: "/account/:tab?", component: legacyPages.account },
-  { path: "/plan", component: legacyPages.plan },
-  { path: "/play/:id", component: legacyPages.game },
-  { path: "/records", component: legacyPages.records },
-  { path: "/guide", component: legacyPages.guide },
+  legacy("/", legacyPages.root),
+  legacy("/home", legacyPages.home),
+  legacy("/login", legacyPages.login),
+  legacy("/register", legacyPages.register),
+  { path: "/account/:tab?", component: AccountPage },
+  legacy("/plan", legacyPages.plan),
+  legacy("/play/:id", legacyPages.game),
+  legacy("/records", legacyPages.records),
+  legacy("/guide", legacyPages.guide),
   // 认不出的地址回大厅
   { path: "/:pathMatch(.*)*", redirect: "/" },
 ];

@@ -60,24 +60,6 @@
     background-position: right 10px center;
   }
 
-  /* ---------- 分段选择（一组互斥的按钮） ---------- */
-  .segmented {
-    @apply inline-flex gap-1 rounded-lg bg-muted p-1;
-  }
-
-  .seg {
-    @apply h-5 cursor-pointer rounded-md border-0 bg-transparent px-4 text-16 font-semibold text-muted-foreground transition-colors hover:text-foreground;
-  }
-
-  .seg.active {
-    @apply bg-card text-foreground shadow-sm;
-  }
-
-  /* 放在表单一格里时按内容宽度靠左，不拉伸占满一行 */
-  .field > .segmented {
-    @apply justify-self-start;
-  }
-
   /* ---------- 胶囊（可以切换的筛选项） ---------- */
   .chips {
     @apply flex flex-wrap gap-2;

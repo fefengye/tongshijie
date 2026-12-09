@@ -109,7 +109,18 @@ export function saveGlassesLocally(patch: GlassesPatch, storage: Store = localSt
   return next;
 }
 
-/** 恢复本机设置：观看距离、尺子校准和准备状态回到默认值，眼镜设置保持现在的 */
+/** 跟设备走的几项 */
+export type DevicePatch = Partial<Pick<Settings, "pxPerCm" | "distanceCm" | "ready" | "sound" | "mascot">>;
+
+/**
+ * 只改跟设备有关的几项并写回本机。眼镜那三项以存储里的为准：
+ * 可能刚在「眼镜校准」里改过，拿另一处手里的一份旧值整个写回去会把它们盖掉
+ */
+export function saveDeviceLocally(patch: DevicePatch, storage: Store = localStorage): Settings {
+  const next: Settings = { ...loadSettings(storage), ...patch };
+  saveSettings(next, storage);
+  return next;
+}
 export function resetDeviceSettings(storage: Store = localStorage): void {
   const current = loadSettings(storage);
   saveSettings({ ...structuredClone(DEFAULT_SETTINGS), redEye: current.redEye, filter: current.filter, level: { ...current.level } }, storage);

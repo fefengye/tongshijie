@@ -94,8 +94,8 @@ export function revokeOthers(): Promise<number> {
 
 /** 只改传了的资料，返回更新后的账号 */
 export function updateProfile(patch: ProfilePatch): Promise<UserProfile> {
-  return request(() => client.api.me.$patch({ json: patch })).then(async (res) => {
-    if (current) current = { ...current, user: res.user };
+  return request(() => client.api.me.$patch({ json: patch })).then((res) => {
+    if (current) setMe({ ...current, user: res.user });
     return res.user;
   });
 }
@@ -103,7 +103,7 @@ export function updateProfile(patch: ProfilePatch): Promise<UserProfile> {
 /** 只改传了的眼镜设置，返回更新后的设置 */
 export function updateGlasses(patch: GlassesPatch): Promise<GlassesSettings> {
   return request(() => client.api.settings.$patch({ json: patch })).then((res) => {
-    if (current) current = { ...current, settings: res.settings };
+    if (current) setMe({ ...current, settings: res.settings });
     return res.settings;
   });
 }

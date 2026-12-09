@@ -917,7 +917,7 @@
   }
 
   /* ============================================================
-     我的：左边是菜单，右边是选中的那一节，一次只显示一节
+     各页共用的小件：提示条、小标题、单独排的几个按钮
      ============================================================ */
 
   .page > .notice-banner {
@@ -928,142 +928,23 @@
     @apply mt-5;
   }
 
-  /* 窄屏时菜单横排在内容上面，排不下就折行；1024 起菜单 11rem 竖排在左边 */
-  .settings-layout {
-    @apply grid grid-cols-1 gap-x-4 gap-y-4 lg:grid-cols-[11rem_minmax(0,1fr)];
-  }
-
-  /* 紧跟在页面说明后面的版式离得近一些 */
-  .page > .page-lede + .settings-layout {
-    @apply mt-5;
-  }
-
-  /* 内容区不撑破自己这一栏：比屏幕宽的东西（尺子那条线）在节里面滚动 */
-  .settings-panels {
-    @apply min-w-0;
-  }
-
-  /* 菜单不包卡片，每项 48 高 */
-  .settings-menu {
-    @apply flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap lg:gap-0;
-  }
-
-  /* 窄屏是圆角的小块；宽屏左边那条竖线要直，所以不圆角 */
-  .settings-link {
-    @apply inline-flex h-6 items-center rounded-lg px-2 text-16 whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary lg:rounded-none lg:border-l-4 lg:border-l-transparent;
-  }
-
-  .settings-link:hover {
-    @apply text-foreground;
-  }
-
-  /* 选中项：窄屏是浅蓝底；宽屏是蓝色加粗字，左边一条蓝条 */
-  .settings-link.active {
-    @apply bg-accent font-semibold text-accent-foreground hover:bg-accent lg:border-l-primary lg:bg-transparent lg:hover:bg-secondary;
-  }
-
+  /* 一小节：一个小标题，下面是若干内容（计划页的历史计划） */
   .settings-section {
     @apply grid grid-cols-1 gap-4;
-  }
-
-  /* 没选中的节不占位置。.settings-section 自己是 grid，要写明才盖得住 */
-  .settings-section[hidden] {
-    @apply hidden;
   }
 
   .settings-head h2 {
     @apply text-32 font-semibold tracking-tight;
   }
 
-  /* 账号页的表单不拉满整行 */
-  .settings-section .form {
-    @apply max-w-[36rem];
-  }
-
-  /* 上面那条只收单栏的表单（昵称）；并排几栏的表单（改密码）不收。1024 起右边少了菜单的 11rem，每一栏最窄收到 13rem，三个输入框仍排得下 */
-  .settings-section .form-row {
-    @apply max-w-none lg:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))];
-  }
-
-  /* 一小块带标题的表单或操作 */
-  .form-block {
-    @apply grid grid-cols-1 gap-3;
-  }
-
+  /* 一小块内容的标题 */
   .form-title {
     @apply text-24 font-semibold tracking-tight;
   }
 
-  .info-rows {
-    @apply grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1;
-  }
-
-  .info-rows dt {
-    @apply text-muted-foreground;
-  }
-
-  /* 左边说明、右边按钮的一行 */
-  .action-row {
-    @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-2;
-  }
-
-  .action-text {
-    @apply text-16 text-muted-foreground;
-  }
-
-  /* 单独的几个按钮：退出登录、导出、清空 */
+  /* 单独排在下面的几个按钮 */
   .reset-row {
     @apply mt-2 flex flex-wrap gap-2;
-  }
-
-  /* 窄屏排两列。1024 起左边有菜单，内容区不够两列排开，改成一条一行 */
-  .level-grid {
-    @apply grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-1;
-  }
-
-  /* 左边名字，中间滑块，右边数值。1024 起一条一行，行宽保持原来一列的宽度 */
-  .level-row {
-    @apply grid grid-cols-[8rem_minmax(0,1fr)_auto] items-center gap-3 lg:max-w-[28rem];
-  }
-
-  .level-row .range {
-    @apply w-full;
-  }
-
-  .level-row .range-out {
-    @apply min-w-[6rem] text-right;
-  }
-
-  /* 眼镜自检图：红蓝画面，自己带黑底 */
-  .check-wrap {
-    @apply max-w-[30rem] overflow-hidden rounded-2xl bg-black leading-none;
-  }
-
-  .check-canvas {
-    @apply block h-auto w-full;
-  }
-
-  .ruler-wrap {
-    @apply overflow-x-auto py-4;
-  }
-
-  /* 屏幕上比着尺子调的那条线：两端相距 10 厘米 */
-  .ruler-bar {
-    @apply relative h-4 border-x-2 border-foreground;
-  }
-
-  .ruler-bar::before {
-    content: "";
-    @apply absolute top-1/2 right-0 left-0 border-t border-input;
-  }
-
-  .ruler-bar i {
-    @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-16 not-italic tabular-nums whitespace-nowrap text-muted-foreground;
-  }
-
-  /* 换算结果 */
-  .derived {
-    @apply text-16 tabular-nums text-accent-foreground;
   }
 
   /* ============================================================
