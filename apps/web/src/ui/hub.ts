@@ -16,7 +16,7 @@ import { h } from "./dom";
 import { footer, header, makeAnaglyph } from "./layout";
 import { act, note } from "./parts";
 import { mascot } from "./mascot";
-import { todayCall } from "./planBits";
+import { todayCall } from "../composables/todayCall";
 
 /** 普通卡片的缩略图是竖版（宽 152、高约 250），大卡片的是横幅大图（约 16:7） */
 const THUMB = { w: 190, h: 250 };

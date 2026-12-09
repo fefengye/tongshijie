@@ -3,16 +3,6 @@ import { ApiError, messageOf } from "../core/api";
 import { h } from "./dom";
 import { mascot } from "./mascot";
 
-/** 一小节：一个小标题，下面是若干内容 */
-export function section(title: string, ...body: Array<Node | null | false | undefined>): HTMLElement {
-  return h(
-    "section",
-    { class: "settings-section" },
-    h("header", { class: "settings-head" }, h("h2", null, title)),
-    ...body.filter((b): b is Node => !!b),
-  );
-}
-
 /** 带标签和错误提示的文本输入框 */
 export interface TextField {
   /** 放进表单的那一块：标签、输入框、提示 */
@@ -97,7 +87,7 @@ export function note(): Note {
 }
 
 /** 表单或按钮出错时的统一处理：字段问题显示到输入框下面，其余的显示在提示行 */
-export function reportError(err: unknown, fields: Fields, status: Note): void {
+function reportError(err: unknown, fields: Fields, status: Note): void {
   clearErrors(fields);
   if (err instanceof ApiError && Object.keys(err.fields).length > 0 && showFieldErrors(err.fields, fields)) return;
   status.bad(messageOf(err));

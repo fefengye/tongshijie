@@ -8,10 +8,11 @@ import { cn } from 'cn'
 import {
   DialogClose,
   DialogContent,
-  DialogOverlay,
   DialogPortal,
   useForwardPropsEmits,
 } from 'reka-ui'
+import { Button } from '@/components/ui/button'
+import DialogOverlay from './DialogOverlay.vue'
 
 defineOptions({
   inheritAttrs: false,
@@ -27,13 +28,12 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 
 <template>
   <DialogPortal>
-    <DialogOverlay
-      class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
-    >
+    <!-- 整层可以滚动：内容比窗口高的时候在这一层里滚，弹窗自己不用再套一层滚动条。样子和 DialogContent 一样 -->
+    <DialogOverlay class="grid place-items-center overflow-y-auto">
       <DialogContent
         :class="
           cn(
-            'relative z-50 grid w-full max-w-lg my-8 gap-4 border border-border bg-background p-6 shadow-lg duration-200 sm:rounded-lg md:w-full',
+            'bg-popover text-popover-foreground ring-foreground/10 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 relative my-8 grid w-full max-w-[calc(100%-2rem)] gap-6 rounded-xl p-6 text-sm ring-1 duration-100 sm:max-w-lg outline-none',
             props.class,
           )
         "
@@ -48,11 +48,11 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       >
         <slot />
 
-        <DialogClose
-          class="absolute top-4 right-4 p-0.5 transition-colors rounded-md hover:bg-secondary"
-        >
-          <XIcon class="w-4 h-4" />
-          <span class="sr-only">Close</span>
+        <DialogClose as-child>
+          <Button variant="ghost" size="icon-sm" class="absolute top-2 right-2">
+            <XIcon />
+            <span class="sr-only">关闭</span>
+          </Button>
         </DialogClose>
       </DialogContent>
     </DialogOverlay>

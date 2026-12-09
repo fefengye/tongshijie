@@ -27,7 +27,7 @@ const routes: RouteRecordRaw[] = [
   legacy("/login", legacyPages.login),
   legacy("/register", legacyPages.register),
   page("/account/:tab?", () => import("@/pages/account/AccountPage.vue")),
-  legacy("/plan", legacyPages.plan),
+  page("/plan", () => import("@/pages/plan/PlanPage.vue")),
   legacy("/play/:id", legacyPages.game),
   page("/records", () => import("@/pages/records/RecordsPage.vue")),
   page("/guide", () => import("@/pages/guide/GuidePage.vue")),
