@@ -230,13 +230,11 @@
     @apply relative flex-none size-[15rem];
   }
 
-  /* 六个姿势的图片叠在一起，靠 data-pose 显示其中一个 */
+  /* 六个姿势的图片叠在一起，靠 data-pose 显示其中一个。用彩色版，和首页、大厅的一样，不去色压暗（见 ADR-0008） */
   .cheer-stage img {
     @apply absolute inset-0 size-full opacity-0;
     transform-origin: 50% 90%;
     transition: opacity 0.12s;
-    /* 去掉红、青两色并整体压暗：戴着眼镜时两只眼看到的形象才一样，在纯黑的画面旁也不刺眼 */
-    filter: grayscale(1) brightness(0.55);
   }
 
   .cheer-stage[data-pose="idle"] .pose-idle,

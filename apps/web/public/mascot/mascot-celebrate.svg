@@ -3,7 +3,6 @@
   <!--
     产品形象的一个姿势。头、脸、衣服沿用 mascot.svg，只换了手臂、表情和小符号。
     眼镜左右与站点默认设置一致：左眼看红色（settings.redEye = "left"）。
-    训练画面里显示时由样式去色压暗（filter: grayscale(1) brightness(.55)），所以这里保留原色。
   -->
   <defs>
     <linearGradient id="skin" gradientUnits="userSpaceOnUse" x1="512" y1="200" x2="512" y2="600">
