@@ -334,16 +334,17 @@ export const ringDepth: GameDef = {
   preview(eyes, w, h) {
     eyes.clear();
     const p = eyes.painter();
-    const side = Math.min(w, h) * 0.78;
+    // 卡片会把预览图的上下裁掉一截（最宽的版面上 350 里只露出中间的 187），方框得整个留在中间那一条里
+    const side = Math.min(w * 0.6, h * 0.5);
     const o = eyeOffsets(9);
     const frame = (ctx: Ctx) => {
       ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 4;
+      ctx.lineWidth = Math.max(2, side / 45);
       ctx.strokeRect(w / 2 - side / 2, h / 2 - side / 2, side, side);
     };
     const ring = (ctx: Ctx) => {
       circle(ctx, w / 2, h / 2, side * 0.3);
-      ctx.lineWidth = 6;
+      ctx.lineWidth = Math.max(3, side / 29);
       ctx.stroke();
     };
     p.add("left", 0, frame);

@@ -1,4 +1,5 @@
 import { fallingBlocks } from "./blocks";
+import { ringAlign } from "./align";
 import { fmtAmount, fmtArcsec } from "../core/format";
 import { fusionGames } from "./fusion";
 import { forestFlight } from "./flight";
@@ -30,6 +31,7 @@ const BEST: Record<string, BestSpec> = {
   "manual-diverge": hold,
   "diverge-dots": hold,
   "vergence-range": { key: "bo", dir: "max", label: "集合最佳", format: amount },
+  "ring-align": { key: "peak", dir: "max", label: "两边都对到", format: amount },
   "near-balls": stereo,
   "hidden-e": stereo,
   "ring-depth": stereo,
@@ -48,6 +50,7 @@ export const GAMES: GameDef[] = [
   vergenceRange,
   ...fusionGames.slice(2),
   divergeDots,
+  ringAlign,
   nearBalls,
   hiddenE,
   ringDepth,
