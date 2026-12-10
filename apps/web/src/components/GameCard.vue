@@ -8,12 +8,13 @@ import { cn } from "@/lib/utils";
 import { useStats } from "@/composables/useStats";
 import GameThumb from "./GameThumb.vue";
 
-/** 大厅里的一张游戏卡片：顶上是游戏自己画的预览图，下面是名字、说明、时长。
+/** 一张游戏卡片，大厅和首页共用：顶上是游戏自己画的预览图，下面是名字、说明、时长。
  *  featured 是每一类的第一张：大卡片，横幅大图，多一句外隐斜的训练提示。
- *  wide：三列时最后一张横向占两格，把最后一行补满 */
-const props = defineProps<{ game: GameDef; featured?: boolean; wide?: boolean }>();
+ *  wide：三列时最后一张横向占两格，把最后一行补满。
+ *  go 是右下角入口上的字。plain 给首页用：不显示最好成绩和训练提示，那些是账号里的数据 */
+const props = withDefaults(defineProps<{ game: GameDef; featured?: boolean; wide?: boolean; plain?: boolean; go?: string }>(), { go: "开始 →" });
 const all = useStats();
-const best = computed(() => (props.game.best ? bestOf(all.value, props.game.id, props.game.best.key, props.game.best.dir) : null));
+const best = computed(() => (props.plain || !props.game.best ? null : bestOf(all.value, props.game.id, props.game.best.key, props.game.best.dir)));
 </script>
 
 <template>
@@ -32,12 +33,12 @@ const best = computed(() => (props.game.best ? bestOf(all.value, props.game.id, 
         </div>
         <div class="mb-2 flex min-h-0 flex-1 flex-col">
           <p class="text-muted-foreground mt-1 line-clamp-3">{{ game.blurb }}</p>
-          <p v-if="featured && game.tip" class="text-muted-foreground mt-3 border-l-2 pl-3">{{ game.tip }}</p>
+          <p v-if="featured && game.tip && !plain" class="text-muted-foreground mt-3 border-l-2 pl-3">{{ game.tip }}</p>
           <p v-if="best !== null && game.best" class="text-muted-foreground mt-2 tabular-nums">{{ game.best.label }} <b class="text-primary ml-1 font-semibold">{{ game.best.format(best) }}</b></p>
         </div>
         <div :class="cn('text-muted-foreground mt-auto flex flex-wrap items-center justify-between gap-x-3 border-t pt-3 tabular-nums whitespace-nowrap', featured && 'lg:flex-none lg:flex-col lg:flex-nowrap lg:items-end lg:border-0 lg:pt-0')">
           <span>约 {{ fmtMinutes(game.seconds) }}</span>
-          <span class="text-primary font-semibold">开始 →</span>
+          <span class="text-primary font-semibold">{{ go }}</span>
         </div>
       </div>
     </RouterLink>

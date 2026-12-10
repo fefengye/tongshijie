@@ -3,24 +3,20 @@ import { defineAsyncComponent } from "vue";
 import PageLoading from "@/components/PageLoading.vue";
 import { useMe } from "@/composables/useMe";
 import { reportLoadError } from "./loadError";
-import LegacyPage from "./LegacyPage.vue";
-import { renderHome } from "@/ui/homePage";
 
 // 根地址：已经登录的进大厅，没登录的看到首页。
-// 大厅是 Vue 页面，进到这个地址才去取它的代码；首页还没迁，原样挂进来
-const HubPage = defineAsyncComponent({
-  loader: () => import("@/pages/hub/HubPage.vue"),
-  loadingComponent: PageLoading,
-  onError: (err, _retry, fail) => {
-    reportLoadError(err);
-    fail();
-  },
-});
+// 两页都按页拆包，进到这个地址才去取对应那一页的代码；取的时候先显示加载圈，取不到就提示刷新
+const onError = (err: Error, _retry: () => void, fail: () => void) => {
+  reportLoadError(err);
+  fail();
+};
+const HubPage = defineAsyncComponent({ loader: () => import("@/pages/hub/HubPage.vue"), loadingComponent: PageLoading, onError });
+const HomePage = defineAsyncComponent({ loader: () => import("@/pages/home/HomePage.vue"), loadingComponent: PageLoading, onError });
 
 const user = useMe();
 </script>
 
 <template>
   <HubPage v-if="user" />
-  <LegacyPage v-else :draw="renderHome" />
+  <HomePage v-else />
 </template>

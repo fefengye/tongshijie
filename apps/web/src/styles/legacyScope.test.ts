@@ -40,8 +40,9 @@ async function utilitiesAmong(names: string[]): Promise<Set<string>> {
 describe("旧样式和 Tailwind 工具类", () => {
   it("和工具类重名的旧类名，只挂在 .legacy-root 下", async () => {
     const names = legacyClassNames();
+    // 先确认这套检测是灵的：grid 一定是工具类。（以前旧大厅的 .grid 就是靠它查出来的；大厅迁走以后旧类名里不一定还有重名的）
+    expect((await utilitiesAmong(["grid"])).has("grid")).toBe(true);
     const clashes = await utilitiesAmong([...names]);
-    expect(clashes.size).toBeGreaterThan(0);
 
     const unscoped: string[] = [];
     for (const file of legacySheets) {

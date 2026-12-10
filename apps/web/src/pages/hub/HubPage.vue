@@ -19,7 +19,7 @@ import { todayCall } from "@/composables/todayCall";
 import { usePlans } from "@/composables/usePlans";
 import { useStats } from "@/composables/useStats";
 import { group, type Filter } from "./filter";
-import GameCard from "./GameCard.vue";
+import GameCard from "@/components/GameCard.vue";
 import HubNotices from "./HubNotices.vue";
 import TodayCard from "./TodayCard.vue";
 
@@ -63,7 +63,7 @@ const sections = computed(() => group(GAMES, cat.value, query.value));
           <div class="flex flex-col">
             <!-- 吉祥物站在标题旁边；手机上标题要占满一行，吉祥物排在标题上面 -->
             <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
-              <Mascot :size="128" class="animate-float max-sm:size-10" />
+              <Mascot :size="128" class="motion-safe:animate-float max-sm:size-10" />
               <div>
                 <p class="text-primary mb-2">三级视功能 · 自助训练</p>
                 <h1 id="hub-title" class="text-40 font-semibold tracking-tight lg:text-56">两只眼睛，<br />一起看清楚。</h1>

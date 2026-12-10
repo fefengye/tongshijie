@@ -20,7 +20,6 @@
 @import "tailwindcss";
 @import "./styles/layout.css";
 @import "./styles/components.css";
-@import "./styles/pages.css";
 @import "./styles/game.css";
 @import "vue-sonner/style.css" layer(vendor);
 /* shadcn-vue 的基础样式：只增加变体和工具类（进出场动画、滚动渐隐），不改任何已有的规则 */
@@ -63,10 +62,9 @@
   --radius-xl: 1.25rem;
   --radius-2xl: 1.5rem;
 
-  /* ---------- 宽度：整页容器、阅读页容器、登录卡片 ---------- */
+  /* ---------- 宽度：整页容器、登录卡片 ---------- */
   --container-*: initial;
   --container-page: 90rem;
-  --container-narrow: 65rem;
   --container-auth: 30rem;
 
   /* ---------- 阴影：卡片平时只有一层很淡的，悬停和浮层才用重的 ---------- */
@@ -132,8 +130,8 @@
   --color-white: #ffffff;
   --color-inverse-muted: #cbd5e1;
 
-  /* 顶栏的高度：首屏要占满一屏时从这里减掉 */
-  --header-h: 5rem;
+  /* 顶栏的高度（Vue 页面的顶栏都是 64）：页内跳转时给吸顶的顶栏让出位置，见下面 base 里的 scroll-padding-top */
+  --header-h: 4rem;
 
   /* ---------- 框架组件（shadcn-vue）要用的变量 ----------
      只补上面没有的名字，已有的（背景、主色、圆角……）一个都没动，旧页面的值不变。

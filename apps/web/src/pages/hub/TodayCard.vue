@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { playRoute, todayCall } from "@/composables/todayCall";
 import { usePlans } from "@/composables/usePlans";
 import { useStats } from "@/composables/useStats";
-import HeroDemo from "./HeroDemo.vue";
+import HeroDemo from "@/components/HeroDemo.vue";
 
 /** 大厅首屏右边「今天」的卡片：顶上是红蓝演示图，下面是今天练了多少、连续几天，以及进行中的计划今天练到哪了。
  *  demo 为 false 时不放演示图（屏幕不够高的时候，首屏才放得下） */

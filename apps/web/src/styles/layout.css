@@ -1,6 +1,7 @@
 /* ============================================================
    页面骨架
-   整站至少一屏高：顶栏在上，内容水平居中，页脚贴底。
+   首页、大厅、登录和注册已经迁到 Vue，样式写在它们的模板里。
+   这里只剩连不上服务器时的重试页还在用的几样，以及旧页面的根。
    ============================================================ */
 
 @layer components {
@@ -25,57 +26,8 @@
     @apply mx-auto flex w-full max-w-page flex-1 flex-col px-4 pb-12 md:px-6 xl:px-8;
   }
 
-  .page-title {
-    @apply text-40 font-semibold tracking-tight;
-  }
-
-  /* 内页的标题：和顶栏隔开（大厅、首页的首屏自己有留白） */
-  .page > .page-title {
-    @apply mt-4 lg:mt-6;
-  }
-
-  /* 标题下面先是说明，再隔开才是内容：后面第一块的 margin-top 归零，间距只由这里定 */
-  .page > .page-lede {
-    @apply mb-5;
-  }
-
-  .page > .page-lede + * {
-    @apply mt-0;
-  }
-
   .page-lede {
     @apply mt-2 max-w-[36em] text-16 text-muted-foreground;
-  }
-
-  /* 页脚上面至少留 96：内容长时和最后一块隔开 */
-  .page > :nth-last-child(2) {
-    @apply mb-16;
-  }
-
-  /* 小标签：一节或一块内容的名字 */
-  .eyebrow {
-    @apply text-16 font-semibold text-muted-foreground;
-  }
-
-  /* ---------- 顶栏：吸顶，和页面同色。往下滚过一点后下面出现一条细线 ---------- */
-  .topbar {
-    @apply sticky top-0 z-10 border-b border-transparent bg-background/80 backdrop-blur-md;
-  }
-
-  @supports (animation-timeline: scroll()) {
-    .topbar {
-      animation: topbar-line steps(1, end) both;
-      animation-range: 0 1px;
-      animation-timeline: scroll(root);
-    }
-  }
-
-  .topbar-inner {
-    @apply mx-auto flex min-h-10 w-full max-w-page flex-wrap items-center justify-between gap-x-2 px-4 py-2 sm:flex-nowrap sm:py-0 md:px-6 xl:px-8;
-  }
-
-  .brand {
-    @apply flex items-center gap-2;
   }
 
   /* 两个镜片叠在一起：白底上重叠处变深，像两片滤色镜叠着 */
@@ -97,55 +49,7 @@
     @apply right-0 bg-brand-cyan;
   }
 
-  .brand-text {
-    @apply flex items-baseline gap-2;
-  }
-
-  .brand-text b {
-    @apply text-24 font-semibold tracking-tight;
-  }
-
-  .brand-text small {
-    @apply hidden text-16 text-muted-foreground xl:inline;
-  }
-
-  .nav {
-    @apply flex;
-  }
-
-  /* 窄屏时内边距收到 16，四个入口才排得下一行 */
-  .nav-link {
-    @apply inline-flex h-6 items-center rounded-full px-2 text-16 font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground sm:px-4;
-  }
-
-  .nav-link:hover {
-    @apply bg-secondary;
-  }
-
-  .nav-link.active {
-    @apply bg-foreground text-background hover:bg-foreground hover:text-background;
-  }
-
-  /* 首页顶栏里的页内跳转：窄屏放不下，往下滚就能看到 */
-  .nav .anchor {
-    @apply max-lg:hidden;
-  }
-
-  /* ---------- 页脚 ---------- */
-  .footer {
-    @apply mt-auto border-t border-border pt-10 text-16 text-muted-foreground;
-  }
-
-  .footer a {
-    @apply text-accent-foreground underline decoration-accent-foreground/40 underline-offset-4 hover:decoration-current;
-  }
-
-  /* 登录页的页脚不在 .page 里：居中，贴在卡片下面 */
-  .legacy-root > .footer {
-    @apply mx-auto w-full max-w-auth border-0 px-4 pt-0 pb-4 text-center;
-  }
-
-  /* ---------- 登录、注册、连不上服务器：整屏居中的一张卡片 ---------- */
+  /* ---------- 连不上服务器：整屏居中的一张卡片 ---------- */
   .auth-page {
     @apply grid flex-1 place-items-center px-4 py-3;
   }
@@ -176,39 +80,8 @@
     @apply mb-4;
   }
 
-  .auth-alt {
-    @apply mt-4 text-16 text-muted-foreground;
-  }
-
-  .auth-alt a {
-    @apply ml-1 font-semibold text-accent-foreground hover:underline;
-  }
-
   /* ---------- 吉祥物 ---------- */
   .mascot {
     @apply block shrink-0 select-none object-contain;
-  }
-
-  /* 大厅和首页首屏那个会轻轻浮动；系统设置减少动效时不浮 */
-  .mascot-hero {
-    @apply max-sm:size-10;
-    animation: mascot-float 4.5s ease-in-out infinite;
-  }
-}
-
-@keyframes topbar-line {
-  to {
-    border-color: var(--color-border);
-  }
-}
-
-@keyframes mascot-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-6px);
   }
 }
