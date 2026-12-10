@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eMask, generateRds, type RdsParams } from "./rds";
+import { eMask, generateRds, generateRdsField, type RdsParams } from "./rds";
 import { Rng } from "./rng";
 
 const W = 400;
@@ -66,6 +66,69 @@ describe("随机点立体图", () => {
     const b = build(4, rect);
     expect(a.left).toEqual(b.left);
     expect(a.right).toEqual(b.right);
+  });
+});
+
+// 背景带视差的点阵（集合点阵、散开点阵、同层圆点用它）。两眼图像谁在谁的哪一边，决定了要向内还是向外才能合成
+describe("背景带视差的随机点图", () => {
+  const EXTRA = 8;
+
+  function field(base: number, depth: (x: number, y: number) => number | null) {
+    return generateRdsField({ width: W, height: H, base, depth, maxDepth: EXTRA, density: DENSITY, rng: new Rng(7) });
+  }
+
+  it("背景是交叉视差（正值，要向内集合）：左眼的点阵整体在右眼点阵的右边", () => {
+    const { left, right } = field(30, () => 0);
+    expect(left.length).toBeGreaterThan(500);
+    expect(left).toHaveLength(right.length);
+    for (let i = 0; i < left.length; i++) {
+      expect(left[i].x - right[i].x).toBeCloseTo(30);
+      expect(left[i].y).toBe(right[i].y);
+    }
+  });
+
+  it("背景是非交叉视差（负值，要向外散开）：左眼的点阵在左", () => {
+    const { left, right } = field(-30, () => 0);
+    expect(left).toHaveLength(right.length);
+    for (let i = 0; i < left.length; i++) expect(right[i].x - left[i].x).toBeCloseTo(30);
+  });
+
+  it("图形比背景更近：它的点两眼隔得比背景更开，不管背景是集合还是散开", () => {
+    for (const base of [40, -40]) {
+      const { left, right } = field(base, (x) => (rect(x) ? EXTRA : 0));
+      const rightXs = new Set(right.map((d) => d.x));
+      let shape = 0;
+      let background = 0;
+      for (const l of left) {
+        // 背景点在另一眼里同一个深度上；图形上的点在更近的深度上
+        if (rightXs.has(l.x - base - EXTRA)) shape++;
+        else if (rightXs.has(l.x - base)) background++;
+      }
+      expect(shape).toBeGreaterThan(40);
+      expect(background).toBeGreaterThan(300);
+    }
+  });
+
+  it("没有任何图形时和 generateRds 一模一样（被挡住的背景点只有一只眼看得到）", () => {
+    for (const d of [3.5, 6, 12]) {
+      const plain = generateRds({ width: W, height: H, disparity: d, density: DENSITY, mask: rect, rng: new Rng(7) });
+      const layered = generateRdsField({ width: W, height: H, base: 0, depth: (x) => (rect(x) ? d : 0), maxDepth: d, density: DENSITY, rng: new Rng(7) });
+      expect(layered).toEqual(plain);
+    }
+  });
+
+  it("depth 返回 null 的地方不画点", () => {
+    expect(field(20, () => null)).toEqual({ left: [], right: [] });
+    // 只有左半边有点（背景 20 像素，左眼往右挪 10、右眼往左挪 10）
+    const { left, right } = field(20, (x) => (x < W / 2 ? 0 : null));
+    expect(left.length).toBeGreaterThan(200);
+    expect(Math.max(...left.map((d) => d.x))).toBeLessThan(W / 2 + 10);
+    expect(Math.max(...right.map((d) => d.x))).toBeLessThan(W / 2 - 10);
+  });
+
+  it("同样的种子生成同样的图", () => {
+    const depth = (x: number) => (rect(x) ? EXTRA : 0);
+    expect(field(-24, depth)).toEqual(field(-24, depth));
   });
 });
 

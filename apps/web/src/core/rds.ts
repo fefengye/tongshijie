@@ -45,6 +45,50 @@ export function generateRds(p: RdsParams): { left: Dot[]; right: Dot[] } {
   return { left, right };
 }
 
+export interface RdsFieldParams {
+  width: number;
+  height: number;
+  /** 背景的视差，像素。正值 = 交叉视差（要向内集合才合成），负值 = 非交叉视差（要向外散开才合成） */
+  base: number;
+  /** 这个「单眼中心」坐标上的点比背景再近多少像素；不在任何图形里时返回 null，这里不画点 */
+  depth: (x: number, y: number) => number | null;
+  /** depth 会给出的最大值 */
+  maxDepth: number;
+  /** 每平方像素的点数 */
+  density: number;
+  rng: Rng;
+}
+
+/**
+ * 背景本身就带视差的随机点图：整个点阵在 base 这个深度上，里面还可以有更近的图形（depth）。
+ * 两只眼各看到一幅点阵，要先把两幅叠成一幅（向内集合或向外散开），叠起来以后图形才浮出来。
+ * 点如果被更近的面挡住，那只眼就不画它：每只眼单独看都只是均匀的噪点。
+ */
+export function generateRdsField(p: RdsFieldParams): { left: Dot[]; right: Dot[] } {
+  const { width, height, base, depth, maxDepth, density, rng } = p;
+  const margin = (Math.abs(base) + Math.max(0, maxDepth)) / 2;
+  const count = Math.round((width + margin * 2) * height * density);
+  const left: Dot[] = [];
+  const right: Dot[] = [];
+  for (let i = 0; i < count; i++) {
+    const x = rng.range(-margin, width + margin);
+    const y = rng.range(0, height);
+    const d = depth(x, y);
+    if (d === null) continue;
+    const half = (base + d) / 2;
+    // 沿着这只眼的视线看过去，更近的深度上还有没有别的面挡着这个点。dir：左眼 +1，右眼 −1
+    const blocked = (dir: 1 | -1) =>
+      [0, maxDepth].some((k) => {
+        if (k <= d) return false;
+        const nearer = depth(x + dir * (half - (base + k) / 2), y);
+        return nearer !== null && Math.abs(nearer - k) < 1e-6;
+      });
+    if (!blocked(1)) left.push({ x: x + half, y });
+    if (!blocked(-1)) right.push({ x: x - half, y });
+  }
+  return { left, right };
+}
+
 export type Direction = 0 | 1 | 2 | 3;
 
 const DIR_NAMES = ["右", "下", "左", "上"] as const;
