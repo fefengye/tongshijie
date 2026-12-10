@@ -1,5 +1,5 @@
 /* ============================================================
-   通用组件：按钮、输入框、分段选择、胶囊、标签、表单、提示、滑块
+   通用组件：按钮、输入框、表单、提示、滑块
    控件高 48，大控件 56，小控件 40；圆角 16。字号最小 16。
    ============================================================ */
 
@@ -33,14 +33,6 @@
     @apply w-full;
   }
 
-  .btn.danger {
-    @apply border-destructive/30 bg-card text-destructive;
-  }
-
-  .btn.danger:hover {
-    @apply bg-destructive/5;
-  }
-
   .btn:disabled {
     @apply cursor-progress opacity-60;
   }
@@ -54,38 +46,9 @@
     @apply border-destructive focus:ring-destructive/15;
   }
 
-  .select {
-    @apply w-auto cursor-pointer appearance-none bg-no-repeat px-3 pr-5;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='%234f5b6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 7.5l5 5 5-5'/></svg>");
-    background-position: right 10px center;
-  }
-
-  /* ---------- 胶囊（可以切换的筛选项） ---------- */
-  .chips {
-    @apply flex flex-wrap gap-2;
-  }
-
-  .chip {
-    @apply h-6 cursor-pointer rounded-full border border-border bg-card px-4 text-16 font-medium text-muted-foreground transition-colors hover:border-faint hover:bg-secondary hover:text-foreground;
-  }
-
-  .chip.active {
-    @apply border-primary bg-primary text-primary-foreground hover:border-primary-hover hover:bg-primary-hover;
-  }
-
-  /* ---------- 标签：中性的小胶囊，不用颜色区分 ---------- */
-  .tag,
+  /* ---------- 卡片标题旁的「经典」：中性的小胶囊，不用颜色区分 ---------- */
   .badge {
-    @apply inline-flex items-center rounded-full border border-border bg-muted py-1 text-16 whitespace-nowrap text-muted-foreground;
-  }
-
-  .tag {
-    @apply px-3;
-  }
-
-  /* 卡片标题旁的「经典」：窄一点，才排得下 */
-  .badge {
-    @apply px-2;
+    @apply inline-flex items-center rounded-full border border-border bg-muted px-2 py-1 text-16 whitespace-nowrap text-muted-foreground;
   }
 
   /* ---------- 表单 ---------- */
@@ -107,17 +70,8 @@
 
   /* 提示行和按钮独占一行，从最左边开始；按钮不拉伸占满（带 .block 的除外，它自己有宽度） */
   .form > .notice,
-  .form > .form-actions,
   .form > .btn {
     @apply col-span-full justify-self-start;
-  }
-
-  .form-row {
-    @apply grid-cols-[repeat(auto-fit,minmax(15rem,1fr))];
-  }
-
-  .form-actions {
-    @apply flex gap-2;
   }
 
   /* 输入框下面的一行提示：出错时标在对应字段旁 */
@@ -137,42 +91,6 @@
   .notice:empty,
   .form-error:empty {
     @apply hidden;
-  }
-
-  /* ---------- 横幅提示：白卡片，靠圆点的颜色区分结果 ---------- */
-  .notices {
-    @apply mt-4 flex flex-col gap-2;
-  }
-
-  .notice-banner {
-    @apply flex items-start gap-3 rounded-xl border border-border bg-card px-6 py-4 text-16 text-foreground;
-  }
-
-  .notice-banner.ok::before,
-  .notice-banner.bad::before {
-    content: "";
-    @apply mt-0.5 inline-block size-2 shrink-0 rounded-full;
-  }
-
-  .notice-banner.ok::before {
-    @apply bg-success;
-  }
-
-  .notice-banner.bad::before {
-    @apply bg-destructive;
-  }
-
-  /* 带按钮的横幅：左边说明，右边按钮，下面一行结果 */
-  .notice-banner.action {
-    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1;
-  }
-
-  .notice-banner.action > .notice {
-    @apply col-span-full;
-  }
-
-  .notice-actions {
-    @apply flex gap-2;
   }
 
   /* ---------- 滑块 ---------- */

@@ -1,13 +1,14 @@
 import { createRouter, createWebHashHistory, type RouteLocationNormalizedLoaded, type RouteRecordRaw } from "vue-router";
 import type { Component } from "vue";
-import { toast } from "vue-sonner";
 import { me, onAuthChange } from "@/core/auth";
 import { entryRedirect } from "@/core/router";
+import { reportLoadError } from "./loadError";
 import { legacyPages } from "./legacyPages";
+import RootPage from "./RootPage.vue";
 
 declare module "vue-router" {
   interface RouteMeta {
-    /** 还没迁到 Vue 的页面：地址一变（包括查询参数）就要整页重画 */
+    /** 地址一变（包括查询参数）就要整页重画。没迁到 Vue 的页面都是这样；根地址在没登录时显示的也是旧页面 */
     redraw?: boolean;
   }
 }
@@ -22,7 +23,8 @@ function page(path: string, load: () => Promise<Component>): RouteRecordRaw {
 }
 
 const routes: RouteRecordRaw[] = [
-  legacy("/", legacyPages.root),
+  // 根地址：已经登录的进大厅，没登录的看到首页（见 RootPage）
+  { path: "/", component: RootPage, meta: { redraw: true } },
   legacy("/home", legacyPages.home),
   legacy("/login", legacyPages.login),
   legacy("/register", legacyPages.register),
@@ -61,8 +63,5 @@ onAuthChange(() => {
   if (target) void router.replace(target);
 });
 
-// 某一页的代码没取到（断网，或者服务器更新过、旧页面还在开着）：不换页，告诉用户刷新。
-// 其它的错误不在这里处理
-router.onError((err) => {
-  if (/dynamically imported module|Loading chunk|module script failed/i.test(String(err?.message))) toast.error("页面没加载出来，请刷新后重试");
-});
+// 某一页的代码没取到（断网，或者服务器更新过、旧页面还在开着）：不换页，告诉用户刷新
+router.onError(reportLoadError);

@@ -1,71 +1,29 @@
 /* ============================================================
-   各页面：大厅、首页
-   首页和大厅的首屏各占满一屏，内容上下居中；其余页面是居中的窄栏。
+   各页面：首页
+   首页的首屏占满一屏，内容上下居中；其余部分是介绍，游戏列表用的是下面那套卡片。
+   大厅已经迁到 Vue，样式写在它的模板里。
    ============================================================ */
 
 @layer components {
   /* ============================================================
-     大厅
+     首页
      ============================================================ */
 
-  /* ---------- 首屏：1280 起占满一屏（去掉顶栏的高度），左边标题和按钮，右边「今天」；更窄时上下排 ---------- */
-  .hero {
-    @apply grid items-center gap-x-12 gap-y-8 pt-4 xl:min-h-[calc(100dvh-var(--header-h))] xl:grid-cols-[minmax(0,1fr)_30rem] xl:pt-0 2xl:gap-x-20;
-  }
-
-  /* 首屏、筛选条、游戏分类从上到下排 */
-  .hub-main {
-    @apply flex flex-col;
-  }
-
-  .hero-copy {
-    @apply flex flex-col;
-  }
-
-  /* 吉祥物站在标题旁边；手机上标题要占满一行，吉祥物排在标题上面 */
-  .hero-lead {
-    @apply flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4;
-  }
-
-  .hero h1 {
-    @apply text-40 font-semibold tracking-tight lg:text-56;
-  }
-
-  .hero-lead .eyebrow {
-    @apply mb-2 text-primary;
-  }
-
-  /* 说明文字和按钮：大厅首屏和首页首屏共用 */
-  .hero .lede,
+  /* ---------- 首屏：说明和按钮 ---------- */
   .home-hero .lede {
     @apply mt-3 max-w-[34em] text-16 text-muted-foreground lg:text-24;
   }
 
-  .hero-actions,
   .home-actions {
     @apply mt-4 flex flex-wrap gap-2;
   }
 
   /* 手机上按钮各占一行 */
-  .hero-actions > .btn,
   .home-actions > .btn {
     @apply max-sm:w-full;
   }
 
-  /* 首屏左栏底部的两项：现在的水平 */
-  .vitals {
-    @apply mt-5 flex flex-wrap gap-x-8 gap-y-4 border-t border-border pt-3;
-  }
-
-  .vitals dt {
-    @apply text-16 text-muted-foreground;
-  }
-
-  .vitals dd {
-    @apply m-0 text-24 font-semibold tabular-nums;
-  }
-
-  /* ---------- 「今天」的卡片：顶部是红蓝演示图（黑底），下面是今天的进度 ---------- */
+  /* ---------- 首屏演示图：顶部是红蓝演示（黑底），下面一行说明 ---------- */
   .today {
     @apply overflow-hidden rounded-2xl border border-border bg-card shadow-card;
   }
@@ -80,117 +38,6 @@
 
   .demo-cap {
     @apply bg-black px-4 py-1 text-center text-16 text-inverse-muted;
-  }
-
-  .today-body {
-    @apply flex flex-col gap-4 p-4 sm:p-5;
-  }
-
-  .today-top {
-    @apply flex items-end justify-between;
-  }
-
-  .big-num {
-    @apply flex items-baseline gap-1 text-56 font-semibold leading-none tabular-nums;
-  }
-
-  .big-num small {
-    @apply text-16 font-normal text-muted-foreground;
-  }
-
-  .streak {
-    @apply text-right text-16 text-muted-foreground;
-  }
-
-  .streak b {
-    @apply block text-24 leading-tight font-semibold tabular-nums;
-  }
-
-  /* 进行中的计划：名字、每一步、今天的进度、去练的按钮 */
-  .plan {
-    @apply flex flex-col gap-2;
-  }
-
-  .plan-head {
-    @apply flex flex-wrap items-baseline justify-between gap-x-2;
-  }
-
-  .plan-head h2 {
-    @apply text-24 font-semibold tracking-tight;
-  }
-
-  .plan-head span {
-    @apply text-16 text-muted-foreground;
-  }
-
-  .plan-blurb {
-    @apply text-16 text-muted-foreground;
-  }
-
-  .plan ol {
-    @apply my-1 grid gap-1;
-  }
-
-  /* 每一步一行：序号、游戏名、类别、时长 */
-  .plan li a {
-    @apply grid grid-cols-[2rem_minmax(0,1fr)_auto_auto] items-center gap-x-2 rounded-lg px-1 py-1 transition-colors hover:bg-secondary sm:gap-x-4 sm:px-2;
-  }
-
-  .plan li i {
-    @apply grid size-4 place-items-center rounded-full border border-input text-16 font-normal not-italic tabular-nums text-muted-foreground;
-  }
-
-  .plan li.done i {
-    @apply border-transparent bg-primary text-primary-foreground;
-  }
-
-  .plan li.done .plan-name {
-    @apply text-muted-foreground;
-  }
-
-  .plan-name {
-    @apply flex min-w-0 flex-wrap items-center gap-2 font-semibold;
-  }
-
-  /* 手机上放不下类别，只留游戏名和时长 */
-  .plan-cat {
-    @apply hidden text-16 text-muted-foreground sm:inline;
-  }
-
-  .plan-min {
-    @apply min-w-[4.5rem] text-right text-16 tabular-nums text-muted-foreground;
-  }
-
-  .plan .btn {
-    @apply mt-2;
-  }
-
-  /* 上下排时「今天」卡片不要拉满整行 */
-  .hero .today {
-    @apply mx-auto w-full max-w-[36rem] xl:max-w-none;
-  }
-
-  /* 屏幕不够高（不到 885）时「今天」卡片里的演示图不显示，首屏才放得下 */
-  @media (max-height: 884px) and (min-width: 80rem) {
-    .hero .today-demo {
-      @apply hidden;
-    }
-  }
-
-  /* ---------- 筛选条：类别胶囊和搜索，排在游戏列表上面 ---------- */
-  .toolbar {
-    @apply mt-4 flex flex-col items-stretch gap-4 lg:flex-row lg:items-center lg:justify-between;
-  }
-
-  .search {
-    @apply h-6 w-full rounded-full border border-input bg-card pl-12 pr-4 text-16 text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-faint hover:border-faint focus:border-primary focus:ring-[4px] focus:ring-accent lg:w-[20rem];
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='%234f5b6b' stroke-width='2' stroke-linecap='round'><circle cx='8.5' cy='8.5' r='5.5'/><path d='M12.8 12.8L17 17'/></svg>");
-    background-repeat: no-repeat;
-    background-position: 16px center;
-  }
-
-  .toolbar + .category {
-    @apply mt-8;
   }
 
   /* ---------- 游戏分类和卡片 ---------- */

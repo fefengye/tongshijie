@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import type { GameDef } from "@/games/types";
+import { computed } from "vue";
+import { fmtMinutes } from "@/core/format";
+import { bestOf } from "@/core/stats";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { useStats } from "@/composables/useStats";
+import GameThumb from "./GameThumb.vue";
+
+/** 大厅里的一张游戏卡片：顶上是游戏自己画的预览图，下面是名字、说明、时长。
+ *  featured 是每一类的第一张：大卡片，横幅大图，多一句外隐斜的训练提示。
+ *  wide：三列时最后一张横向占两格，把最后一行补满 */
+const props = defineProps<{ game: GameDef; featured?: boolean; wide?: boolean }>();
+const all = useStats();
+const best = computed(() => (props.game.best ? bestOf(all.value, props.game.id, props.game.best.key, props.game.best.dir) : null));
+</script>
+
+<template>
+  <article :class="cn('bg-card ring-foreground/10 rounded-xl ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-float', featured && 'md:col-span-2 2xl:row-span-2', wide && '2xl:col-span-2')">
+    <RouterLink :to="{ path: `/play/${game.id}` }" :class="cn('group flex h-full flex-1 flex-col overflow-hidden rounded-xl lg:flex-row', featured && 'lg:flex-col')">
+      <!-- 预览图是红蓝画面，自己带黑底。窄屏横着铺满；1024 起左边一条黑底栏，竖版预览图摆在正中不裁切；大卡片始终是铺满的横幅 -->
+      <div :class="cn('bg-black relative aspect-[16/10] w-full shrink-0 leading-none lg:aspect-auto lg:w-20 lg:self-stretch', featured && 'lg:aspect-[16/7] lg:max-h-80 lg:w-full')">
+        <GameThumb :game="game" :featured="featured" :class="cn('absolute inset-0 size-full object-cover', featured ? 'lg:h-full' : 'lg:m-auto lg:h-auto lg:object-contain')" />
+      </div>
+      <div :class="cn('flex min-w-0 flex-1 flex-col p-4', featured && 'lg:flex-row lg:items-stretch lg:gap-4 lg:p-6')">
+        <div :class="cn('flex flex-col', featured && 'lg:flex-none lg:basis-60')">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-24 font-semibold tracking-tight transition-colors group-hover:text-primary">{{ game.name }}</h3>
+            <Badge v-if="game.classic" variant="secondary">经典</Badge>
+          </div>
+        </div>
+        <div class="mb-2 flex min-h-0 flex-1 flex-col">
+          <p class="text-muted-foreground mt-1 line-clamp-3">{{ game.blurb }}</p>
+          <p v-if="featured && game.tip" class="text-muted-foreground mt-3 border-l-2 pl-3">{{ game.tip }}</p>
+          <p v-if="best !== null && game.best" class="text-muted-foreground mt-2 tabular-nums">{{ game.best.label }} <b class="text-primary ml-1 font-semibold">{{ game.best.format(best) }}</b></p>
+        </div>
+        <div :class="cn('text-muted-foreground mt-auto flex flex-wrap items-center justify-between gap-x-3 border-t pt-3 tabular-nums whitespace-nowrap', featured && 'lg:flex-none lg:flex-col lg:flex-nowrap lg:items-end lg:border-0 lg:pt-0')">
+          <span>约 {{ fmtMinutes(game.seconds) }}</span>
+          <span class="text-primary font-semibold">开始 →</span>
+        </div>
+      </div>
+    </RouterLink>
+  </article>
+</template>

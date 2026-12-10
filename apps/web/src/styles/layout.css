@@ -57,14 +57,6 @@
     @apply text-16 font-semibold text-muted-foreground;
   }
 
-  .empty {
-    @apply hidden py-10 text-center text-muted-foreground;
-  }
-
-  .empty.show {
-    @apply block;
-  }
-
   /* ---------- 顶栏：吸顶，和页面同色。往下滚过一点后下面出现一条细线 ---------- */
   .topbar {
     @apply sticky top-0 z-10 border-b border-transparent bg-background/80 backdrop-blur-md;

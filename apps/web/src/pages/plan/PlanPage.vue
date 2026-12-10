@@ -37,14 +37,6 @@ document.title = "计划 · 眼睛练习";
 const cur = usePlans();
 const plan = computed(() => cur.value?.plan ?? null);
 const call = computed(() => (cur.value ? todayCall(cur.value) : null));
-/** 今天去练的那一步的地址 */
-const playTo = computed(() => {
-  const c = call.value;
-  const current = cur.value;
-  if (!c || !current || c.step === null) return null;
-  const step = current.plan.steps[c.step];
-  return step ? { path: `/play/${step.gameId}`, query: { plan: current.plan.id, step: String(c.step) } } : null;
-});
 const percent = computed(() => {
   const p = plan.value;
   return p?.totalTarget ? Math.min(100, Math.round((p.roundsDone / p.totalTarget) * 100)) : 0;
@@ -159,8 +151,8 @@ const roundMinutes = (steps: PlanStep[]): number => Math.ceil(steps.reduce((sum,
             <CardContent class="flex flex-col gap-6">
               <div class="bg-muted flex flex-col gap-2 rounded-lg p-2 sm:flex-row sm:items-center sm:justify-between">
                 <p class="px-2 py-2">{{ call.note }}</p>
-                <Button v-if="playTo" as-child>
-                  <RouterLink :to="playTo">{{ call.label }}</RouterLink>
+                <Button v-if="call.to" as-child>
+                  <RouterLink :to="call.to">{{ call.label }}</RouterLink>
                 </Button>
               </div>
               <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

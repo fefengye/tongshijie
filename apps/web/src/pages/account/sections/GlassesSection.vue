@@ -5,13 +5,13 @@ import { onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { messageOf } from "@/core/api";
 import { updateGlasses } from "@/core/auth";
 import { createSaveQueue } from "@/core/saveQueue";
+import { anaglyphOn } from "@/games/preview";
 import { FILTER_LABELS, loadSettings, saveGlassesLocally, type FilterKind } from "@/core/settings";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import SettingRow from "@/components/SettingRow.vue";
 import { cn } from "@/lib/utils";
-import { makeAnaglyph } from "@/ui/layout";
 import { drawGlassesCheck } from "../glassesCheck";
 import { FILTERS, percent, useNumber } from "../settings";
 
@@ -53,14 +53,10 @@ const left = useNumber(() => s.level.left, (v) => change({ level: { ...s.level, 
 const right = useNumber(() => s.level.right, (v) => change({ level: { ...s.level, right: v } }, "soon"));
 
 // ---- 自检图：红蓝两个词分别只给一只眼看。镜片位置、类型、亮度一变就重画 ----
-const host = ref<HTMLElement>();
+const canvas = ref<HTMLCanvasElement>();
 let frame = 0;
 function redraw(): void {
-  if (!host.value) return;
-  const eyes = makeAnaglyph("check-canvas", 480, 210, s);
-  eyes.canvas.className = "block h-auto w-full";
-  drawGlassesCheck(eyes);
-  host.value.replaceChildren(eyes.canvas);
+  if (canvas.value) drawGlassesCheck(anaglyphOn(canvas.value, 480, 210, s));
 }
 // 拖滑块时改动很密，合到下一帧画一次
 function scheduleRedraw(): void {
@@ -100,7 +96,9 @@ onBeforeUnmount(() => {
   </SettingRow>
   <Separator />
   <SettingRow title="自检图" wide description="戴上眼镜，闭上左眼，应该只看得到「右眼」和一个星形；闭上右眼，只看得到「左眼」和一个圆环。如果正好相反，把上面第一项换过来。哪个画面明显偏暗，就把那一边的亮度调高。">
-    <div ref="host" class="w-full max-w-lg overflow-hidden rounded-2xl bg-black leading-none" />
+    <div class="w-full max-w-lg overflow-hidden rounded-2xl bg-black leading-none">
+      <canvas ref="canvas" class="block h-auto w-full" role="img" aria-label="红蓝自检图"></canvas>
+    </div>
   </SettingRow>
   <Separator />
   <p class="px-6 py-4" :class="cn(status?.failed ? 'text-destructive' : 'text-muted-foreground')" role="status">{{ status?.text ?? "改了会立即保存到账号，训练时按这里的设置分眼。" }}</p>

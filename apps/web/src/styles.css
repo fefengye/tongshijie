@@ -75,6 +75,20 @@
   --shadow-card: 0 1px 2px rgb(17 24 39 / 0.04), 0 8px 24px -12px rgb(17 24 39 / 0.12);
   --shadow-float: 0 24px 48px -12px rgb(17 24 39 / 0.2);
 
+  /* ---------- 动画 ---------- */
+  /* 吉祥物在大厅和首页的首屏轻轻浮动 */
+  --animate-float: mascot-float 4.5s ease-in-out infinite;
+
+  @keyframes mascot-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
   /* ---------- 字体：用设备自带的字体，不加载网络字体。数字也用它，等宽对齐 ---------- */
   --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC",
     "Source Han Sans SC", system-ui, sans-serif;
