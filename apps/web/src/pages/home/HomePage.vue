@@ -11,7 +11,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Card, CardContent } from "@/components/ui/card";
 import { useMe } from "@/composables/useMe";
 import { GUIDE_FAQ } from "@/pages/guide/content";
-import { group } from "@/pages/hub/filter";
+import { byCategory } from "@/games/catalog";
 import HomeActions from "./HomeActions.vue";
 import HomeHeader from "./HomeHeader.vue";
 import HomeSection from "./HomeSection.vue";
@@ -40,8 +40,10 @@ function jump(id: string): void {
 /** 小图标在 public/icons/ 下，地址跟着部署的目录走。只是装饰 */
 const iconUrl = (file: string): string => `${import.meta.env.BASE_URL}icons/${file}`;
 
-/** 游戏按三个类别排。没登录的人点了卡片，路由会先带去登录，登录后回到这个游戏，所以卡片直接链到游戏 */
-const sections = group(GAMES, "all", "");
+/** 每一类在首页最多摆这么多，其余的到训练游戏页里看 */
+const SHOWN = 4;
+/** 游戏按三个类别排，每一类里入门的在前。没登录的人点了卡片，路由会先带去登录，登录后回到这个游戏，所以卡片直接链到游戏 */
+const sections = byCategory(GAMES, "all", "").map((s) => ({ ...s, games: s.games.slice(0, SHOWN), more: s.games.length - SHOWN }));
 /** 第一次来的人会问的排在前面，后面是使用指南里的那几条 */
 const FAQ = [...FIRST_FAQ, ...GUIDE_FAQ];
 const num = (i: number): string => String(i + 1).padStart(2, "0");
@@ -103,8 +105,12 @@ const num = (i: number): string => String(i + 1).padStart(2, "0");
             <p class="text-muted-foreground mt-1">{{ s.line }}</p>
           </header>
           <div class="grid gap-4 md:grid-cols-2 2xl:grid-flow-dense 2xl:grid-cols-3 2xl:gap-6">
-            <GameCard v-for="(g, i) in s.games" :key="g.id" :game="g" :featured="i === 0" :wide="i === 4 && i === s.games.length - 1" plain :go="user ? '开始 →' : '登录后开始 →'" />
+            <GameCard v-for="(g, i) in s.games" :key="g.id" :game="g" :featured="i === 0" plain :go="user ? '开始 →' : '登录后开始 →'" />
           </div>
+          <!-- 这一类只摆前几个：剩下的在训练游戏页里，没登录的先去登录 -->
+          <RouterLink v-if="s.more > 0" :to="user ? { path: '/play', query: { cat: s.id } } : '/play'" class="text-muted-foreground text-sm transition-colors hover:text-foreground">
+            还有 {{ s.more }} 个{{ user ? "" : "，登录后都能练" }} →
+          </RouterLink>
         </section>
       </HomeSection>
 

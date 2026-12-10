@@ -26,7 +26,7 @@ const BEST: Record<string, BestSpec> = {
   "ring-depth": stereo,
 };
 
-/** 顺序就是大厅里的展示顺序：每类的第一个是大卡片 */
+/** 全部游戏。列表里的先后由 games/catalog.ts 排（难度低的在前），这里的顺序只是难度相同时的先后 */
 export const GAMES: GameDef[] = [
   traceLines,
   tigerCage,

@@ -9,7 +9,7 @@ import { loadSettings, saveSettings, geometryOf, type Settings } from "../core/s
 import { Rng } from "../core/rng";
 import { h, inputRange } from "./dom";
 import { CheerView } from "./cheerView";
-import { CATEGORY_NAMES, type Game, type GameDef, type GameWorld, type ResultRow } from "./types";
+import { CATEGORY_NAMES, DIFFICULTY_NAMES, type Game, type GameDef, type GameWorld, type ResultRow } from "./types";
 
 export interface Hud {
   score?: number;
@@ -23,6 +23,8 @@ export interface ShellOptions {
   /** 处于训练流程中时的上下文：结算后可以直接进入下一项。load 是这一步预设的集合负荷 */
   plan?: { id: string; title: string; steps: string[]; index: number; load?: number } | null;
   planNames?: Record<string, string>;
+  /** 离开这个游戏回到哪一页、按钮上怎么写：计划里的那一步回大厅，自由练习回训练游戏页 */
+  exit: { to: string; label: string };
   /** 离开这个游戏；带上 to 则直接去下一个页面（比如流程里的下一项） */
   onExit: (to?: string) => void;
 }
@@ -102,7 +104,7 @@ export class GameShell {
     const header = h(
       "header",
       { class: "game-bar" },
-      h("a", { class: "back", href: "#/", "aria-label": "返回大厅" }, "←"),
+      h("a", { class: "back", href: this.opts.exit.to, "aria-label": this.opts.exit.label }, "←"),
       h("div", { class: "game-title" }, h("b", null, def.name), h("span", null, CATEGORY_NAMES[def.category])),
       h("div", { class: "hud" }, this.hudLevel, this.hudScore, this.hudInfo, this.hudTime),
       h("div", { class: "game-actions" }, this.cheerView.soundBtn, this.pauseBtn, this.fsBtn),
@@ -287,14 +289,14 @@ export class GameShell {
 
   private showIntro(): void {
     this.phase = "intro";
-      const { def } = this;
-      // 内隐斜不加集合负荷：滑块不出现，计划里预设过的也不算
-      const options = (def.options ?? []).filter((o) => o.key !== "load" || this.phoria !== "eso");
-      const tip = def.tip?.[this.phoria];
-      const plan = this.opts.plan;
+    const { def } = this;
+    // 内隐斜不加集合负荷：滑块不出现，计划里预设过的也不算
+    const options = (def.options ?? []).filter((o) => o.key !== "load" || this.phoria !== "eso");
+    const tip = def.tip?.[this.phoria];
+    const plan = this.opts.plan;
     const kicker = plan
       ? `${plan.title} · 第 ${plan.index + 1} / ${plan.steps.length} 项 · ${CATEGORY_NAMES[def.category]}`
-      : `${CATEGORY_NAMES[def.category]} · 约 ${fmtMinutes(def.seconds)}`;
+      : `${CATEGORY_NAMES[def.category]} · ${DIFFICULTY_NAMES[def.difficulty]} · 约 ${fmtMinutes(def.seconds)}`;
     // 计划里的这一步预设了集合负荷时，滑块从预设值开始
     const preset = this.opts.plan?.load;
     const sliders = options.map((o) => {
@@ -321,7 +323,7 @@ export class GameShell {
         "div",
         { class: "actions" },
         h("button", { class: "btn primary", type: "button", onclick: () => this.begin() }, "开始训练"),
-        h("button", { class: "btn", type: "button", onclick: () => this.opts.onExit() }, "返回大厅"),
+        h("button", { class: "btn", type: "button", onclick: () => this.opts.onExit() }, this.opts.exit.label),
       ),
     );
     this.showOverlay(card);
@@ -449,8 +451,8 @@ export class GameShell {
           ? h("button", { class: "btn primary", type: "button", onclick: () => this.opts.onExit(`#/play/${next.id}?plan=${next.plan}&step=${next.step}`) },
               next.again ? `再练一遍：${next.name} →` : `下一项：${next.name} →`)
           : h("button", { class: "btn primary", type: "button", onclick: () => this.begin() }, "再来一次"),
-        h("button", { class: "btn", type: "button", onclick: () => next ? this.begin() : this.opts.onExit() }, next ? "再来一次" : "返回大厅"),
-        next ? h("button", { class: "btn", type: "button", onclick: () => this.opts.onExit() }, "返回大厅") : null,
+        h("button", { class: "btn", type: "button", onclick: () => (next ? this.begin() : this.opts.onExit()) }, next ? "再来一次" : this.opts.exit.label),
+        next ? h("button", { class: "btn", type: "button", onclick: () => this.opts.onExit() }, this.opts.exit.label) : null,
       ),
     );
     this.showOverlay(card);

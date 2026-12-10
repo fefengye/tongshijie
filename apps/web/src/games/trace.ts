@@ -217,6 +217,7 @@ export const traceLines: GameDef = {
   },
   controls: "点击终点字母，或直接按 A–F",
   seconds: 90,
+  difficulty: "beginner",
   classic: true,
   options: [LOAD_OPTION],
   result,

@@ -128,6 +128,7 @@ export const hiddenE: GameDef = {
   },
   controls: "E 的开口朝哪边，就按哪个方向键",
   seconds: 110,
+  difficulty: "advanced",
   classic: true,
   options: [LOAD_OPTION],
   result: stereoRows,

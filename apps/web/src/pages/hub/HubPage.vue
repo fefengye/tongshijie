@@ -1,32 +1,25 @@
 <script setup lang="ts">
-import { SearchIcon, SearchXIcon } from "@lucide/vue";
 import { useMediaQuery } from "@vueuse/core";
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { fmtAmount, fmtArcsec } from "@/core/format";
 import { loadSettings } from "@/core/settings";
 import { bestStereo, lastRange } from "@/core/stats";
 import { GAMES } from "@/games/registry";
-import { CATEGORIES } from "@/games/types";
+import { CATEGORIES, type Category } from "@/games/types";
 import AppFooter from "@/components/AppFooter.vue";
 import AppHeader from "@/components/AppHeader.vue";
 import Mascot from "@/components/Mascot.vue";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { todayCall } from "@/composables/todayCall";
 import { usePlans } from "@/composables/usePlans";
 import { useStats } from "@/composables/useStats";
-import { group, type Filter } from "./filter";
-import GameCard from "@/components/GameCard.vue";
 import HubNotices from "./HubNotices.vue";
 import TodayCard from "./TodayCard.vue";
 
 document.title = "眼睛练习 · 三级视训练";
 
 const STEREO_GAMES = ["near-balls", "hidden-e", "ring-depth"];
-const FILTERS: ReadonlyArray<{ value: Filter; label: string }> = [{ value: "all", label: "全部" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.name }))];
 
 const settings = loadSettings();
 const all = useStats();
@@ -39,15 +32,8 @@ const stereo = computed(() => bestStereo(all.value, STEREO_GAMES));
 // 屏幕不够高时「今天」卡片里的演示图不显示，首屏才放得下
 const shortScreen = useMediaQuery("(max-height: 884px) and (min-width: 80rem)");
 
-const cat = ref<Filter>("all");
-const query = ref("");
-// 点已经选中的那一项时，框架交回来的是空的：当作回到「全部」
-function pickFilter(value: unknown): void {
-  cat.value = FILTERS.find((f) => f.value === value)?.value ?? "all";
-}
-
-/** 大厅上要显示的几类（见 filter.ts 的 group） */
-const sections = computed(() => group(GAMES, cat.value, query.value));
+/** 下面三块入口各通向几个游戏。游戏卡片本身在训练游戏页里 */
+const countOf = (id: Category): number => GAMES.filter((g) => g.category === id).length;
 </script>
 
 <template>
@@ -96,32 +82,23 @@ const sections = computed(() => group(GAMES, cat.value, query.value));
         </section>
       </div>
 
-      <!-- 筛选条：类别和搜索，排在游戏列表上面 -->
-      <div class="mt-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <ToggleGroup :model-value="cat" type="single" variant="outline" :spacing="1" aria-label="按类别筛选" @update:model-value="pickFilter">
-          <ToggleGroupItem v-for="f in FILTERS" :key="f.value" :value="f.value">{{ f.label }}</ToggleGroupItem>
-        </ToggleGroup>
-        <div class="relative w-full lg:w-80">
-          <SearchIcon class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2" aria-hidden="true" />
-          <Input v-model="query" type="search" placeholder="找游戏：名称或玩法" aria-label="搜索游戏" class="pl-10" />
+      <!-- 挑训练的类别：三块入口通到训练游戏页，到了那里已经按这一类筛好。游戏卡片都在那一页 -->
+      <section class="mt-16" aria-labelledby="hub-games">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <h2 id="hub-games" class="text-24 font-semibold tracking-tight">今天想练哪一类</h2>
+          <RouterLink to="/play" class="text-primary text-sm font-semibold hover:underline">全部游戏 →</RouterLink>
         </div>
-      </div>
-
-      <Empty v-if="sections.length === 0" class="mt-8">
-        <EmptyHeader>
-          <EmptyMedia variant="icon"><SearchXIcon /></EmptyMedia>
-          <EmptyTitle>没有匹配的游戏</EmptyTitle>
-          <EmptyDescription>换个关键词试试。</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-
-      <section v-for="s in sections" :key="s.id" class="mt-16 flex flex-col gap-6" :aria-labelledby="`cat-${s.id}`">
-        <header>
-          <h2 :id="`cat-${s.id}`" class="text-24 font-semibold tracking-tight">{{ s.name }}</h2>
-          <p class="text-muted-foreground mt-1">{{ s.line }}</p>
-        </header>
-        <div class="grid gap-4 md:grid-cols-2 2xl:grid-flow-dense 2xl:grid-cols-3 2xl:gap-6">
-          <GameCard v-for="(g, i) in s.games" :key="g.id" :game="g" :featured="i === 0" :wide="i === 4 && i === s.games.length - 1" />
+        <div class="mt-6 grid gap-4 md:grid-cols-3">
+          <RouterLink
+            v-for="c in CATEGORIES"
+            :key="c.id"
+            :to="{ path: '/play', query: { cat: c.id } }"
+            class="bg-card ring-foreground/10 group hover:shadow-float flex flex-col rounded-xl p-6 ring-1 transition duration-200 hover:-translate-y-0.5"
+          >
+            <span class="text-24 font-semibold tracking-tight transition-colors group-hover:text-primary">{{ c.name }}</span>
+            <span class="text-muted-foreground mt-1">{{ c.line }}</span>
+            <span class="text-primary mt-4 text-sm font-semibold">{{ countOf(c.id) }} 个游戏 →</span>
+          </RouterLink>
         </div>
       </section>
     </main>

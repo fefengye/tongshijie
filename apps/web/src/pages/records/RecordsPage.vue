@@ -242,7 +242,7 @@ onMounted(() => {
             <EmptyDescription>完成任意一个游戏后，成绩和趋势会出现在这里。</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button as-child><RouterLink to="/">去大厅挑一个开始</RouterLink></Button>
+            <Button as-child><RouterLink to="/play">去挑一个游戏开始</RouterLink></Button>
           </EmptyContent>
         </Empty>
       </Card>

@@ -197,6 +197,7 @@ export const aimShoot: GameDef = {
   },
   controls: "点击圈和心套在一起的目标",
   seconds: 60,
+  difficulty: "beginner",
   options: [LOAD_OPTION],
   result,
   create: (world) => new ShootGame(world),

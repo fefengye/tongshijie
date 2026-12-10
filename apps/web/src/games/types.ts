@@ -5,8 +5,18 @@ import type { PhoriaChoice } from "../core/phoria";
 import type { Rng } from "../core/rng";
 import type { Settings } from "../core/settings";
 import type { GameShell } from "./shell";
+import type { Side } from "./tips";
 
 export type Category = "simultaneous" | "fusion" | "stereo";
+
+/** 难度标记：入门、进阶、高阶。人工标的，不跟着成绩变 */
+export type Difficulty = "beginner" | "intermediate" | "advanced";
+
+export const DIFFICULTY_NAMES: Record<Difficulty, string> = {
+  beginner: "入门",
+  intermediate: "进阶",
+  advanced: "高阶",
+};
 
 export interface GameOptions {
   [key: string]: number;
@@ -55,7 +65,7 @@ export interface ResultRow {
   note?: string;
 }
 
-/** 大厅卡片上显示的"最佳成绩"取哪个指标 */
+/** 卡片上显示的"最佳成绩"取哪个指标 */
 export interface BestSpec {
   key: string;
   dir: "max" | "min";
@@ -76,8 +86,10 @@ export interface GameDef {
   controls: string;
   seconds: number;
   classic?: boolean;
-  /** 外隐斜推荐流程里的一员 */
-  focus?: boolean;
+  /** 难度标记：卡片上标出来，列表里入门的排在前面 */
+  difficulty: Difficulty;
+  /** 双眼融合的游戏练的是哪一侧：集合、散开，或者两边都练。别的类别不写 */
+  side?: Side | "mixed";
   /** 需要一个"按住 = 单一清晰"的按钮 */
   hold?: boolean;
   options?: OptionDef[];

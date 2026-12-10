@@ -211,6 +211,7 @@ export const tigerCage: GameDef = {
     },
   controls: "← → 或滑块调整错位；确认后按住 = 老虎在笼子正中",
   seconds: 200,
+  difficulty: "intermediate",
   hold: true,
   classic: true,
   result,

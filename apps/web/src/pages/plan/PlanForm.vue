@@ -4,11 +4,13 @@ import type { PlanInput, PlanStep } from "@eye/shared";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from "@lucide/vue";
 import { computed, ref, useId } from "vue";
 import { phoriaOf } from "@/core/phoria";
+import { byDifficulty } from "@/games/catalog";
 import { GAMES, findGame } from "@/games/registry";
+import { CATEGORIES, DIFFICULTY_NAMES } from "@/games/types";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { useAction } from "@/composables/useAction";
@@ -24,7 +26,8 @@ const emit = defineEmits<{ saved: [] }>();
 defineSlots<{ footer?(props: { busy: boolean }): unknown }>();
 
 const CATEGORY_LABEL: Record<Category, string> = { simultaneous: "同时视", fusion: "双眼融合", stereo: "立体视" };
-const GAME_OPTIONS = GAMES.map((g) => ({ value: g.id, label: g.name }));
+/** 挑游戏的下拉按类别分组，组里入门的在前，名字后面跟着难度标记 */
+const GAME_GROUPS = CATEGORIES.map((c) => ({ id: c.id, label: c.name, games: byDifficulty(GAMES.filter((g) => g.category === c.id)) }));
 const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 const MAX_STEPS = 20;
 // 周一起始：下标 0 是周一，而练习日用 0 表示周日
@@ -126,8 +129,9 @@ async function submit(): Promise<void> {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectGroup>
-                    <SelectItem v-for="g in GAME_OPTIONS" :key="g.value" :value="g.value">{{ g.label }}</SelectItem>
+                  <SelectGroup v-for="group in GAME_GROUPS" :key="group.id">
+                    <SelectLabel>{{ group.label }}</SelectLabel>
+                    <SelectItem v-for="g in group.games" :key="g.id" :value="g.id">{{ g.name }} · {{ DIFFICULTY_NAMES[g.difficulty] }}</SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>

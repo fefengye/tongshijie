@@ -25,6 +25,8 @@ const routes: RouteRecordRaw[] = [
   page("/register", () => import("@/pages/auth/RegisterPage.vue")),
   page("/account/:tab?", () => import("@/pages/account/AccountPage.vue")),
   page("/plan", () => import("@/pages/plan/PlanPage.vue")),
+  // 训练游戏页：挑练哪一类（/play/<游戏> 是游戏页，在下面）
+  page("/play", () => import("@/pages/games/GamesPage.vue")),
   // 游戏页：换游戏、换计划里的步骤（查询参数变了）都是新的一场，地址一变就重建
   { path: "/play/:id", component: () => import("@/pages/play/PlayPage.vue"), meta: { redraw: true } },
   page("/records", () => import("@/pages/records/RecordsPage.vue")),
