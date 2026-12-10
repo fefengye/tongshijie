@@ -1,7 +1,7 @@
 import { BOTH_COLOR, type Anaglyph, type Painter } from "../core/anaglyph";
 import { fmtAmount, fmtClock, fmtDelta } from "../core/format";
 import { demandToPx, eyeOffsets } from "../core/optics";
-import { h, inputRange } from "../ui/dom";
+import { h, inputRange } from "./dom";
 import { cage, text, tiger, type Ctx } from "./draw";
 import type { Game, GameDef, GameWorld, ResultRow } from "./types";
 

@@ -26,10 +26,6 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-export function clear(el: HTMLElement): void {
-  el.replaceChildren();
-}
-
 export function inputRange(cls: string, opts: { min: number; max: number; step: number; value: number; width?: string }): HTMLInputElement {
   const el = h("input", { class: cls, type: "range", min: opts.min, max: opts.max, step: opts.step, value: opts.value });
   if (opts.width) el.style.width = opts.width;

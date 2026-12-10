@@ -10,16 +10,14 @@
    - 字号只用 8 像素的倍数：16 / 24 / 32 / 40 / 48 / 56 / 64，全站最小 16（128 只给开始前的倒计时）。
    - 间距以 8 像素为基准（--spacing），任何间距都是 8 的倍数：p-1 = 8，p-2 = 16，p-3 = 24 ……
 
-   游戏里的训练画面永远是纯黑，它的样式在 game.css 的深色作用域里（同样的变量，换成深色的一套）。
-   决策和取舍见 docs/adr/0006、0009。
+   游戏里的训练画面永远是纯黑，游戏页的样式在 game.css 里（挂在前面的 .game-root 下，同样的变量换成深色的一套）。
+   决策和取舍见 docs/adr/0006、0009、0011。
    ============================================================ */
 
 /* 浮动提示（vue-sonner）自带一份样式，放进单独的一层、排在工具类前面：不改层级的话它写在所有层之外，页面里的类盖不过它 */
 @layer theme, base, vendor, components, utilities;
 
 @import "tailwindcss";
-@import "./styles/layout.css";
-@import "./styles/components.css";
 @import "./styles/game.css";
 @import "vue-sonner/style.css" layer(vendor);
 /* shadcn-vue 的基础样式：只增加变体和工具类（进出场动画、滚动渐隐），不改任何已有的规则 */
@@ -62,10 +60,9 @@
   --radius-xl: 1.25rem;
   --radius-2xl: 1.5rem;
 
-  /* ---------- 宽度：整页容器、登录卡片 ---------- */
+  /* ---------- 宽度：整页容器 ---------- */
   --container-*: initial;
   --container-page: 90rem;
-  --container-auth: 30rem;
 
   /* ---------- 阴影：卡片平时只有一层很淡的，悬停和浮层才用重的 ---------- */
   --shadow-*: initial;
@@ -112,7 +109,8 @@
   --color-primary: #2563eb;
   --color-primary-hover: #1d4ed8;
   --color-primary-foreground: #ffffff;
-  /* 主色的淡底和深字：焦点光环、链接、关键数值 */
+  /* 这两个只是让 accent 这一档工具类有定义。真正用到的地方各自换过值：
+     页面里（.ui 下）accent 是悬停的灰底，游戏页里（.game 下）是主色的淡底 */
   --color-accent: #dce8fd;
   --color-accent-foreground: #1d4ed8;
 
@@ -130,12 +128,12 @@
   --color-white: #ffffff;
   --color-inverse-muted: #cbd5e1;
 
-  /* 顶栏的高度（Vue 页面的顶栏都是 64）：页内跳转时给吸顶的顶栏让出位置，见下面 base 里的 scroll-padding-top */
+  /* 顶栏的高度（全站的顶栏都是 64）：页内跳转时给吸顶的顶栏让出位置，见下面 base 里的 scroll-padding-top */
   --header-h: 4rem;
 
   /* ---------- 框架组件（shadcn-vue）要用的变量 ----------
-     只补上面没有的名字，已有的（背景、主色、圆角……）一个都没动，旧页面的值不变。
-     Vue 页面这一层自己的取值写在下面 .ui 里。 */
+     只补上面没有的名字，已有的（背景、主色、圆角……）一个都没动。
+     页面这一层自己的取值写在下面 .ui 里。 */
   /* 框架组件按它的习惯写了 xs / sm / base 三档小字，这里都归到 16：全站最小 16。
      它还会写 lg 及以上的标题字号，取值仍按上面的 8 像素倍数档 */
   --text-xs: 1rem;
@@ -160,7 +158,7 @@
   --text-6xl--line-height: 1.1;
 
   /* 框架组件的弹窗、下拉靠 Tailwind 默认的这几档宽度限宽（max-w-sm、sm:max-w-lg……）。
-     前面 --container-*: initial 把默认值清掉了，写着的限宽会悄悄不生效，这里按默认值补回来；旧页面不用这几档 */
+     前面 --container-*: initial 把默认值清掉了，写着的限宽会悄悄不生效，这里按默认值补回来 */
   --container-3xs: 16rem;
   --container-2xs: 18rem;
   --container-xs: 20rem;
@@ -229,13 +227,13 @@
     color: var(--color-accent-foreground);
   }
 
-  /* ---------- Vue 页面这一层（shadcn-vue 组件）----------
-     <body> 带 .ui。框架组件是按 Tailwind 的标准刻度和它自己的颜色语义写的：
+  /* ---------- 页面这一层（shadcn-vue 组件）----------
+     <body> 带 .ui，整站都在这一层里。框架组件是按 Tailwind 的标准刻度和它自己的颜色语义写的：
      - 间距 1 单位是 4 像素（取间距时仍用 8 的倍数）
-     - accent 是悬停时的灰底（旧样式里 accent 是浅蓝，accent-foreground 是蓝色文字）
+     - accent 是悬停时的灰底，accent-foreground 是普通的深色文字（游戏页里换成主色的淡底和浅蓝字）
      - 圆角：按钮和输入框 12（lg）、卡片 16（xl）
      组件既读带 color- 前缀的一组（工具类用），也直接读不带前缀的原始变量，两组都要给。
-     旧页面挂在 .legacy-root 上，在那里换回自己的一套，见 styles/layout.css。 */
+     游戏页挂在 .game-root 下，在那里换回原来的一套刻度，见 styles/game.css。 */
   .ui {
     --spacing: 0.25rem;
 
@@ -314,10 +312,10 @@
     --error-border: var(--border);
   }
 
-  /* 框架组件的描边不写颜色，靠这一条给默认值和焦点环的颜色。旧页面不在范围内 */
-  .ui :not(.legacy-root, .legacy-root *),
-  .ui :not(.legacy-root, .legacy-root *)::before,
-  .ui :not(.legacy-root, .legacy-root *)::after {
+  /* 框架组件的描边不写颜色，靠这一条给默认值和焦点环的颜色。游戏页不在范围内 */
+  .ui :not(.game-root, .game-root *),
+  .ui :not(.game-root, .game-root *)::before,
+  .ui :not(.game-root, .game-root *)::after {
     border-color: var(--border);
     outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
   }

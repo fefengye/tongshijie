@@ -3,21 +3,16 @@ import type { Component } from "vue";
 import { me, onAuthChange } from "@/core/auth";
 import { entryRedirect } from "@/core/router";
 import { reportLoadError } from "./loadError";
-import { legacyPages } from "./legacyPages";
 import RootPage from "./RootPage.vue";
 
 declare module "vue-router" {
   interface RouteMeta {
-    /** 地址一变（包括查询参数）就要整页重画。没迁到 Vue 的页面都是这样；根地址在没登录时显示的也是旧页面 */
+    /** 地址一变（包括查询参数）就要整页重画：根地址（登录状态变了要换一页）和游戏页（换游戏、换步骤就重建一场） */
     redraw?: boolean;
   }
 }
 
-function legacy(path: string, page: Component): RouteRecordRaw {
-  return { path, component: page, meta: { redraw: true } };
-}
-
-/** 迁到 Vue 的页面按页面拆成单独的文件，进到那一页才去取。路由会等它取回来再换页 */
+/** 每一页拆成单独的文件，进到那一页才去取。路由会等它取回来再换页 */
 function page(path: string, load: () => Promise<Component>): RouteRecordRaw {
   return { path, component: load };
 }
@@ -30,7 +25,8 @@ const routes: RouteRecordRaw[] = [
   page("/register", () => import("@/pages/auth/RegisterPage.vue")),
   page("/account/:tab?", () => import("@/pages/account/AccountPage.vue")),
   page("/plan", () => import("@/pages/plan/PlanPage.vue")),
-  legacy("/play/:id", legacyPages.game),
+  // 游戏页：换游戏、换计划里的步骤（查询参数变了）都是新的一场，地址一变就重建
+  { path: "/play/:id", component: () => import("@/pages/play/PlayPage.vue"), meta: { redraw: true } },
   page("/records", () => import("@/pages/records/RecordsPage.vue")),
   page("/guide", () => import("@/pages/guide/GuidePage.vue")),
   // 认不出的地址回大厅

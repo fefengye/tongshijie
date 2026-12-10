@@ -12,17 +12,18 @@ pnpm 单仓：`apps/web`（Vite + Vue 3 + TypeScript + Canvas 页面，UI 组件
 
 前端约定（见 `docs/adr/0009`、`docs/adr/0010`、`docs/adr/0011`）：
 
-- 页面正在逐页迁到 Vue 3，新页面写在 `apps/web/src/pages/`，组件用 `apps/web/src/components/ui` 里的 shadcn-vue；
-  加组件、改组件按 shadcn-vue 的 skill 来。还没迁的页面在 `apps/web/src/ui/`（手写 DOM），通过 `app/LegacyPage.vue` 挂在路由上；
-  迁到 Vue 的页面在 `app/router.ts` 里用 `page()` 挂上去（按页拆包，进到那一页才取）。
+- 页面都是 Vue 3，写在 `apps/web/src/pages/`，组件用 `apps/web/src/components/ui` 里的 shadcn-vue；加组件、改组件按 shadcn-vue 的 skill 来。
+  每一页在 `app/router.ts` 里用 `page()` 挂上去（按页拆包，进到那一页才取）。
   根地址 `#/` 按登录状态分流（登录了是大厅，没登录是首页），写在 `app/RootPage.vue` 里。
+- 游戏本身是纯 TypeScript + Canvas，手写 DOM，在 `apps/web/src/games/`，不迁到 Vue：`pages/play/PlayPage.vue` 只负责把它挂上去，
+  地址一变（换游戏、换步骤）就重建一场。连不上服务器时的重试页不走路由，是 `pages/OfflinePage.vue`，由 `main.ts` 挂上。
 - 版式照 `docs/adr/0011`：顶部导航（`components/AppHeader.vue`）加 1440 宽的版面，页脚用 `AppFooter.vue`。
   一组输入框的操作用弹窗，回不了头的操作用确认框，结果用浮动提示，按钮忙时禁用（`composables/useAction.ts`）；
   不要用浏览器自带的提示框。
 - Vue 页面直接在模板里写工具类和语义色（`bg-card`、`text-muted-foreground`），不写任意值，不新增组件类。
-  设计变量只在 `apps/web/src/styles.css` 里定义：Vue 层挂在 `<body class="ui">` 上，用 Tailwind 的标准刻度；
-  旧页面的根是 `.legacy-root`，在那里换回原来的刻度，样式在 `apps/web/src/styles/` 下用 `@apply` 写。
-  旧类名不能和工具类重名（`styles/legacyScope.test.ts`）。
+  设计变量只在 `apps/web/src/styles.css` 里定义，挂在 `<body class="ui">` 上，用 Tailwind 的标准刻度。
+  游戏页的类名写在 `styles/game.css`，挂在 `.game-root` 下（在那里换回原来的刻度），用 `@apply` 写；
+  不能和工具类重名（`styles/gameScope.test.ts`）。
 - 字号只用 16 的倍数档，全站最小 16；间距以 8px 为基准；按钮和控件高 40。
 - 配色按 60-30-10：蓝是唯一的主色，红、青只给站标和红蓝预览图。游戏页把变量换成深色的一套，训练画面永远是纯黑。
 - 眼镜设置在本机存有一份镜像，训练渲染时同步读它。改设置只写自己改的那一项（`saveGlassesLocally`、`saveDeviceLocally`），

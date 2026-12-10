@@ -2,7 +2,7 @@ import { BOTH_COLOR, type Anaglyph, type Painter } from "../core/anaglyph";
 import { fmtAmount, fmtClock, fmtDelta } from "../core/format";
 import { demandToPx, eyeOffsets } from "../core/optics";
 import type { Eye } from "../core/settings";
-import { h, inputRange } from "../ui/dom";
+import { h, inputRange } from "./dom";
 import { catFace, puppyFace, text, type Ctx } from "./draw";
 import { previous } from "./shared";
 import type { Game, GameDef, GameWorld, ResultRow } from "./types";

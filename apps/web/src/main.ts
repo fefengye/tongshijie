@@ -4,7 +4,7 @@ import App from "./app/App.vue";
 import { router } from "./app/router";
 import { afterSignIn, boot, me } from "./core/auth";
 import { flushOutbox } from "./core/recorder";
-import { renderOffline } from "./ui/offline";
+import OfflinePage from "./pages/OfflinePage.vue";
 
 const root: HTMLElement = document.getElementById("app") ?? (() => {
   throw new Error("找不到 #app");
@@ -16,11 +16,15 @@ async function start(): Promise<void> {
     await boot();
     await afterSignIn();
   } catch {
-    // 连不上服务器：显示重试页，而不是把人带去登录页
-    const host = document.createElement("div");
-    host.className = "legacy-root";
-    root.replaceChildren(host);
-    renderOffline(host, () => void start());
+    // 连不上服务器：显示重试页，而不是把人带去登录页。它不走路由，单独挂一个小的应用；
+    // 点「重试」先把它卸掉，再从头走一遍启动
+    const offline = createApp(OfflinePage, {
+      retry: () => {
+        offline.unmount();
+        void start();
+      },
+    });
+    offline.mount(root);
     return;
   }
   const app = createApp(App).use(router);

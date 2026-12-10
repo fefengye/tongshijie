@@ -1,10 +1,77 @@
 /* ============================================================
    游戏页。整页固定，占满一屏。
+   游戏本身是手写 DOM + Canvas，类名都写在这一个文件里，挂在 .game-root 下，按原来的刻度取值。
    训练画面本身永远是纯黑；顶栏、底栏和开始前、暂停、结算的浮层是深色的：
    在这里把变量换成深色的一套，下面照常用它们。
    ============================================================ */
 
 @layer components {
+  /* 游戏页的根。<body class="ui"> 上是 Vue 那一层的刻度（间距 1 单位 4 像素、控件圆角 12），
+     这里的类名是按原来的刻度写的（8 像素、圆角 16），在这里换回来 */
+  .game-root {
+    @apply flex min-h-dvh flex-col overflow-x-clip;
+    --spacing: 0.5rem;
+    --radius-sm: 0.5rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.25rem;
+    --radius-2xl: 1.5rem;
+  }
+
+  /* ---------- 按钮：开始训练、返回大厅、按住 ---------- */
+  .btn {
+    @apply inline-flex h-6 cursor-pointer select-none items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-16 font-semibold whitespace-nowrap text-foreground shadow-card transition-[background-color,border-color,color,box-shadow,transform] duration-150;
+  }
+
+  .btn:hover {
+    @apply bg-secondary;
+  }
+
+  .btn.primary {
+    @apply border-primary bg-primary text-primary-foreground;
+  }
+
+  .btn.primary:hover {
+    @apply border-primary-hover bg-primary-hover;
+  }
+
+  .btn.small {
+    @apply h-5 px-4;
+  }
+
+  .btn:disabled {
+    @apply cursor-progress opacity-60;
+  }
+
+  /* ---------- 滑块：训练前调负荷 ---------- */
+  input[type="range"].range {
+    appearance: none;
+    @apply h-6 w-[12rem] cursor-pointer bg-transparent;
+  }
+
+  input[type="range"].range.wide {
+    width: min(30rem, 80vw);
+  }
+
+  input[type="range"].range::-webkit-slider-runnable-track {
+    @apply h-1 rounded-full bg-input;
+  }
+
+  input[type="range"].range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    @apply -mt-1 size-3 rounded-full border-0 bg-card;
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+
+  input[type="range"].range::-moz-range-track {
+    @apply h-1 rounded-full bg-input;
+  }
+
+  input[type="range"].range::-moz-range-thumb {
+    @apply size-3 rounded-full border-0 bg-card;
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+
   .game {
     color-scheme: dark;
     --color-background: #000000;

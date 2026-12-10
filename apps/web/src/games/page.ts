@@ -1,8 +1,8 @@
 import { currentPlan } from "../core/plans";
 import { navigate } from "../core/router";
 import { loadSettings } from "../core/settings";
-import { GAME_NAMES, findGame } from "../games/registry";
-import { GameShell } from "../games/shell";
+import { GAME_NAMES, findGame } from "./registry";
+import { GameShell } from "./shell";
 
 export function renderGame(root: HTMLElement, id: string, query: URLSearchParams): () => void {
   const def = findGame(id);

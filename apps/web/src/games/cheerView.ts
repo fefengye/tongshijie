@@ -1,8 +1,10 @@
 import type { CheerAction, CheerLine, CheerPose } from "../core/cheer";
 import { createSfx, type SfxPlayer } from "../core/sfx";
 import { allVoiceUrls, createVoice, preloadVoice, voiceUrl, type VoicePlayer } from "../core/voice";
-import { h } from "../ui/dom";
-import { mascotSrc } from "../ui/mascot";
+import { h } from "./dom";
+
+/** 拼出 public/mascot/ 下图片的地址 */
+const mascotSrc = (file: string): string => `${import.meta.env.BASE_URL}mascot/${file}`;
 
 /** 加油形象每个姿势的图片文件，在 apps/web/public/mascot/ 下。竖大拇指沿用原来的吉祥物 */
 const POSE_FILES: Record<CheerPose, string> = {

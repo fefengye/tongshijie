@@ -4,7 +4,7 @@ import { Staircase } from "../core/staircase";
 import { circle, text, type Ctx } from "./draw";
 import { offsetsFor, previous } from "./shared";
 import { BOTH_COLOR, type Painter } from "../core/anaglyph";
-import { h } from "../ui/dom";
+import { h } from "./dom";
 import { LOAD_OPTION, type Game, type GameDef, type GameWorld, type ResultRow } from "./types";
 
 const TRIALS = 14;

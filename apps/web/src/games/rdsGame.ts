@@ -1,7 +1,7 @@
 import { BOTH_COLOR, type Painter } from "../core/anaglyph";
 import { arcsecToPx, eyeOffsets } from "../core/optics";
 import { directionName, eMask, generateRds, type Direction, type Dot } from "../core/rds";
-import { h } from "../ui/dom";
+import { h } from "./dom";
 import { eOutline, type Ctx } from "./draw";
 import { offsetsFor } from "./shared";
 import { caption, stereoRows, StereoGame } from "./stereo";

@@ -6,7 +6,7 @@ import { currentPlan, nextStepOf, noteStep } from "../core/plans";
 import { recordSession } from "../core/recorder";
 import { loadSettings, saveSettings, geometryOf, type Settings } from "../core/settings";
 import { Rng } from "../core/rng";
-import { h, inputRange } from "../ui/dom";
+import { h, inputRange } from "./dom";
 import { CheerView } from "./cheerView";
 import { CATEGORY_NAMES, type Game, type GameDef, type GameWorld, type ResultRow } from "./types";
 
