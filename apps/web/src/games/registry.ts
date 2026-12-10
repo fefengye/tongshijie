@@ -10,6 +10,7 @@ import { matchPairs } from "./pairs";
 import { nearBalls, ringDepth } from "./stereo";
 import { oddShape } from "./oddShape";
 import { popQuadrant } from "./popQuad";
+import { sameDepth } from "./sameDepth";
 import { tigerCage } from "./tiger";
 import { traceLines } from "./trace";
 import type { BestSpec, GameDef } from "./types";
@@ -39,6 +40,7 @@ const BEST: Record<string, BestSpec> = {
   "ring-depth": stereo,
   "odd-shape": stereo,
   "pop-quadrant": stereo,
+  "same-depth": stereo,
 };
 
 /** 全部游戏。列表里的先后由 games/catalog.ts 排（难度低的在前），这里的顺序只是难度相同时的先后 */
@@ -56,6 +58,7 @@ export const GAMES: GameDef[] = [
   divergeDots,
   ringAlign,
   nearBalls,
+  sameDepth,
   hiddenE,
   ringDepth,
   oddShape,
