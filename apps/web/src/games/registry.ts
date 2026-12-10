@@ -1,3 +1,4 @@
+import { fallingBlocks } from "./blocks";
 import { fmtAmount, fmtArcsec } from "../core/format";
 import { fusionGames } from "./fusion";
 import { hiddenE } from "./rdsGame";
@@ -15,6 +16,7 @@ const stereo: BestSpec = { key: "threshold", dir: "min", label: "最佳", format
 const BEST: Record<string, BestSpec> = {
   "trace-lines": { key: "correct", dir: "max", label: "最佳", format: (v) => `${v} 题` },
   "tiger-cage": hold,
+  "falling-blocks": { key: "lines", dir: "max", label: "最佳", format: (v) => `${v} 行` },
   "aim-shoot": { key: "hits", dir: "max", label: "最佳", format: (v) => `${v} 中` },
   "hold-converge": hold,
   "manual-converge": hold,
@@ -30,6 +32,7 @@ const BEST: Record<string, BestSpec> = {
 export const GAMES: GameDef[] = [
   traceLines,
   tigerCage,
+  fallingBlocks,
   aimShoot,
   ...fusionGames.slice(0, 2),
   vergenceRange,
