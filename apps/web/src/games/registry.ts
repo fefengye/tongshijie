@@ -3,6 +3,7 @@ import { fmtAmount, fmtArcsec } from "../core/format";
 import { fusionGames } from "./fusion";
 import { hiddenE } from "./rdsGame";
 import { aimShoot } from "./shoot";
+import { matchPairs } from "./pairs";
 import { nearBalls, ringDepth } from "./stereo";
 import { tigerCage } from "./tiger";
 import { traceLines } from "./trace";
@@ -18,6 +19,7 @@ const BEST: Record<string, BestSpec> = {
   "tiger-cage": hold,
   "falling-blocks": { key: "lines", dir: "max", label: "最佳", format: (v) => `${v} 行` },
   "aim-shoot": { key: "hits", dir: "max", label: "最佳", format: (v) => `${v} 中` },
+  "match-pairs": { key: "rounds", dir: "max", label: "最佳", format: (v) => `${v} 副` },
   "hold-converge": hold,
   "manual-converge": hold,
   "hold-diverge": hold,
@@ -34,6 +36,7 @@ export const GAMES: GameDef[] = [
   tigerCage,
   fallingBlocks,
   aimShoot,
+  matchPairs,
   ...fusionGames.slice(0, 2),
   vergenceRange,
   ...fusionGames.slice(2),
