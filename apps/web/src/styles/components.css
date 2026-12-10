@@ -1,5 +1,5 @@
 /* ============================================================
-   通用组件：按钮、输入框、表单、提示、滑块
+   通用组件：按钮、标签、滑块
    控件高 48，大控件 56，小控件 40；圆角 16。字号最小 16。
    ============================================================ */
 
@@ -37,60 +37,9 @@
     @apply cursor-progress opacity-60;
   }
 
-  /* ---------- 输入框、下拉框 ---------- */
-  .input {
-    @apply h-6 w-full rounded-lg border border-input bg-card px-4 text-16 text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-faint hover:border-faint focus:border-primary focus:ring-[4px] focus:ring-accent;
-  }
-
-  .input.invalid {
-    @apply border-destructive focus:ring-destructive/15;
-  }
-
   /* ---------- 卡片标题旁的「经典」：中性的小胶囊，不用颜色区分 ---------- */
   .badge {
     @apply inline-flex items-center rounded-full border border-border bg-muted px-2 py-1 text-16 whitespace-nowrap text-muted-foreground;
-  }
-
-  /* ---------- 表单 ---------- */
-  .field {
-    @apply grid grid-cols-1 content-start gap-2;
-  }
-
-  .field-label {
-    @apply block text-16 font-medium;
-  }
-
-  .field-hint {
-    @apply max-w-[62em] text-16 text-muted-foreground;
-  }
-
-  .form {
-    @apply grid grid-cols-1 gap-4;
-  }
-
-  /* 提示行和按钮独占一行，从最左边开始；按钮不拉伸占满（带 .block 的除外，它自己有宽度） */
-  .form > .notice,
-  .form > .btn {
-    @apply col-span-full justify-self-start;
-  }
-
-  /* 输入框下面的一行提示：出错时标在对应字段旁 */
-  .form-error {
-    @apply text-16 text-destructive;
-  }
-
-  /* 操作结果的一行提示：成功是绿色，失败是红色；没有内容时不占位置 */
-  .notice {
-    @apply text-16 text-success;
-  }
-
-  .notice.bad {
-    @apply text-destructive;
-  }
-
-  .notice:empty,
-  .form-error:empty {
-    @apply hidden;
   }
 
   /* ---------- 滑块 ---------- */
@@ -120,13 +69,5 @@
   input[type="range"].range::-moz-range-thumb {
     @apply size-3 rounded-full border-0 bg-card;
     box-shadow: 0 0 0 2px var(--color-primary);
-  }
-
-  .range-row {
-    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
-  }
-
-  .range-out {
-    @apply min-w-[8rem] tabular-nums;
   }
 }

@@ -1,6 +1,5 @@
 import { defineComponent, h, type Component } from "vue";
 import { useRoute, type RouteLocationNormalizedLoaded } from "vue-router";
-import { renderLogin, renderRegister } from "@/ui/authPages";
 import { renderGame } from "@/ui/gamePage";
 import { renderHome } from "@/ui/homePage";
 import LegacyPage from "./LegacyPage.vue";
@@ -32,7 +31,5 @@ function first(value: unknown): string {
 /** 还没迁成 Vue 的页面。每迁走一个，就把这里换成真正的页面组件 */
 export const legacyPages = {
   home: legacyPage((host, stale) => renderHome(host, stale)),
-  login: legacyPage((host, _stale, route) => renderLogin(host, queryOf(route))),
-  register: legacyPage((host, stale, route) => renderRegister(host, queryOf(route), stale)),
   game: legacyPage((host, _stale, route) => renderGame(host, String(route.params.id), queryOf(route))),
 } as const;

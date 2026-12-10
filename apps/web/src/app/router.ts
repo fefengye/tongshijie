@@ -26,8 +26,8 @@ const routes: RouteRecordRaw[] = [
   // 根地址：已经登录的进大厅，没登录的看到首页（见 RootPage）
   { path: "/", component: RootPage, meta: { redraw: true } },
   legacy("/home", legacyPages.home),
-  legacy("/login", legacyPages.login),
-  legacy("/register", legacyPages.register),
+  page("/login", () => import("@/pages/auth/LoginPage.vue")),
+  page("/register", () => import("@/pages/auth/RegisterPage.vue")),
   page("/account/:tab?", () => import("@/pages/account/AccountPage.vue")),
   page("/plan", () => import("@/pages/plan/PlanPage.vue")),
   legacy("/play/:id", legacyPages.game),

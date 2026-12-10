@@ -11,8 +11,9 @@ import { ApiError, messageOf } from "@/core/api";
  *
  * @param fields 存字段提示的地方，省略表示这个动作没有要标注的输入框
  * @param names fields 里认得的字段名。接口报了这里没有的字段时，提示照浮出来，不悄悄丢掉
+ * @param report 字段以外的原因怎么告诉用户，默认浮一条红色提示。登录这类要边看边改的表单，换成写在表单里
  */
-export function useAction(fields?: Ref<Record<string, string>>, names: ReadonlyArray<string> = []) {
+export function useAction(fields?: Ref<Record<string, string>>, names: ReadonlyArray<string> = [], report: (message: string) => void = toast.error) {
   const busy = ref(false);
 
   async function run(fn: () => Promise<void>): Promise<boolean> {
@@ -24,7 +25,7 @@ export function useAction(fields?: Ref<Record<string, string>>, names: ReadonlyA
       const reported = err instanceof ApiError ? err.fields : {};
       const known = fields && Object.keys(reported).length > 0 && Object.keys(reported).every((k) => names.includes(k));
       if (fields) fields.value = known ? { ...reported } : {};
-      if (!known) toast.error(messageOf(err));
+      if (!known) report(messageOf(err));
       return false;
     } finally {
       busy.value = false;
