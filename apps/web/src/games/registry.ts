@@ -1,6 +1,7 @@
 import { fallingBlocks } from "./blocks";
 import { fmtAmount, fmtArcsec } from "../core/format";
 import { fusionGames } from "./fusion";
+import { forestFlight } from "./flight";
 import { hiddenE } from "./rdsGame";
 import { aimShoot } from "./shoot";
 import { matchPairs } from "./pairs";
@@ -18,6 +19,7 @@ const BEST: Record<string, BestSpec> = {
   "trace-lines": { key: "correct", dir: "max", label: "最佳", format: (v) => `${v} 题` },
   "tiger-cage": hold,
   "falling-blocks": { key: "lines", dir: "max", label: "最佳", format: (v) => `${v} 行` },
+  "forest-flight": { key: "passed", dir: "max", label: "最佳", format: (v) => `${v} 根` },
   "aim-shoot": { key: "hits", dir: "max", label: "最佳", format: (v) => `${v} 中` },
   "match-pairs": { key: "rounds", dir: "max", label: "最佳", format: (v) => `${v} 副` },
   "hold-converge": hold,
@@ -35,6 +37,7 @@ export const GAMES: GameDef[] = [
   traceLines,
   tigerCage,
   fallingBlocks,
+  forestFlight,
   aimShoot,
   matchPairs,
   ...fusionGames.slice(0, 2),
