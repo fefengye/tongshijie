@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DEFAULT_PLAN, type PlanInput, type PlanStep, type PlanView } from "@eye/shared";
+import { defaultPlanOf, type PlanInput, type PlanStep, type PlanView } from "@eye/shared";
 import { toast } from "vue-sonner";
 import { computed, onMounted, ref } from "vue";
 import { messageOf } from "@/core/api";
@@ -26,6 +26,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAction } from "@/composables/useAction";
 import { todayCall } from "@/composables/todayCall";
+import { useMe } from "@/composables/useMe";
 import { usePlans } from "@/composables/usePlans";
 import { dateText, endText, statusText, toInput, weekdayText } from "./format";
 import PlanCalendar from "./PlanCalendar.vue";
@@ -35,6 +36,7 @@ import PlanForm from "./PlanForm.vue";
 document.title = "计划 · 眼睛练习";
 
 const cur = usePlans();
+const user = useMe();
 const plan = computed(() => cur.value?.plan ?? null);
 const call = computed(() => (cur.value ? todayCall(cur.value) : null));
 const percent = computed(() => {
@@ -116,9 +118,10 @@ function saved(): void {
 
 // ---------- 开新的 ----------
 
+/** 没有上一个计划时，预填这一类隐斜自带的那份流程 */
 const initialNew = computed<PlanInput>(() => {
   const previous = last.value;
-  return previous ? toInput(previous) : DEFAULT_PLAN;
+  return previous ? toInput(previous) : defaultPlanOf(user.value?.phoria ?? null);
 });
 async function start(input: PlanInput): Promise<void> {
   await createPlan(input);

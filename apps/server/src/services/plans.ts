@@ -1,8 +1,9 @@
 import { and, count, desc, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import {
-  DEFAULT_PLAN,
+  defaultPlanOf,
   type CalendarDay,
   type CurrentPlan,
+  type Phoria,
   type PlanInput,
   type PlanPatch,
   type PlanView,
@@ -144,9 +145,9 @@ export async function insertPlan(db: Db, userId: string, raw: PlanInput, startsO
   return plan;
 }
 
-/** 新账号默认得到内置的「外隐斜日常流程」 */
-export function createDefaultPlan(db: Db, userId: string): Promise<Plan> {
-  return insertPlan(db, userId, DEFAULT_PLAN, new Date().toISOString().slice(0, 10));
+/** 新账号默认得到的计划，按隐斜类型给（还没确定的得到两边都练的「基础流程」） */
+export function createDefaultPlan(db: Db, userId: string, phoria: Phoria | null): Promise<Plan> {
+  return insertPlan(db, userId, defaultPlanOf(phoria), new Date().toISOString().slice(0, 10));
 }
 
 /** 新开一个计划。同一时间只能有一个进行中的 */

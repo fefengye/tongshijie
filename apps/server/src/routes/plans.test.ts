@@ -57,9 +57,10 @@ afterAll(async () => {
 
 const app = () => ctx!.app;
 
-async function signUp(email = "a@example.com"): Promise<Browser> {
+/** 注册一个账号。默认是外隐斜，这样自带的计划就是上面那四个步骤 */
+async function signUp(email = "a@example.com", phoria: "exo" | "eso" | null = "exo"): Promise<Browser> {
   const b = new Browser(app());
-  expect((await b.post("/api/auth/register", { email, password: "pupil-train-88", inviteCode: await createInvite(ctx!.db) })).status).toBe(201);
+  expect((await b.post("/api/auth/register", { email, password: "pupil-train-88", inviteCode: await createInvite(ctx!.db), phoria })).status).toBe(201);
   return b;
 }
 
@@ -84,12 +85,27 @@ async function backdate(planId: string, days: number, weekdays?: number[]): Prom
 }
 
 describe("默认计划", () => {
-  test("新账号自带「外隐斜日常流程」，今天该从第一步开始", async () => {
+  const stepIds = (res: Record<string, unknown>) => (res.plan as { steps: Array<{ gameId: string }> }).steps.map((s) => s.gameId);
+
+  test("外隐斜的新账号自带「外隐斜日常流程」，今天该从第一步开始", async () => {
     const b = await signUp();
     const res = await current(b);
     expect(res.plan).toMatchObject({ seq: 1, name: "外隐斜日常流程", status: "active", perDay: 1, totalTarget: null, startsOn: today() });
-    expect((res.plan as { steps: Array<{ gameId: string }> }).steps.map((s) => s.gameId)).toEqual(STEPS);
+    expect(stepIds(res)).toEqual(STEPS);
     expect(res.today).toMatchObject({ date: today(), roundsDone: 0, scheduled: true, stepCounts: [0, 0, 0, 0], resumeStep: 0 });
+  });
+
+  test("内隐斜的新账号自带「内隐斜日常流程」：中间那一步换成散开保持", async () => {
+    const res = await current(await signUp("eso@example.com", "eso"));
+    expect(res.plan).toMatchObject({ seq: 1, name: "内隐斜日常流程", status: "active", startsOn: today() });
+    expect(stepIds(res)).toEqual(["trace-lines", "hold-diverge", "vergence-range", "near-balls"]);
+  });
+
+  test("没选隐斜类型的新账号自带「基础流程」，不偏向哪一个方向", async () => {
+    const res = await current(await signUp("unset@example.com", null));
+    expect(res.plan).toMatchObject({ seq: 1, name: "基础流程", status: "active", startsOn: today() });
+    expect(stepIds(res)).toEqual(["trace-lines", "vergence-range", "near-balls"]);
+    expect(res.today).toMatchObject({ stepCounts: [0, 0, 0], resumeStep: 0 });
   });
 });
 

@@ -1,8 +1,11 @@
+import { PHORIA_NAMES } from "@eye/shared";
 import { type Anaglyph, type Painter } from "../core/anaglyph";
 import { fmtAmount, fmtClock } from "../core/format";
+import type { PhoriaChoice } from "../core/phoria";
 import { demandToPx, eyeOffsets } from "../core/optics";
 import { circle, text, type Ctx } from "./draw";
 import { previous } from "./shared";
+import { isFocusSide, sideName } from "./tips";
 import type { Game, GameDef, GameWorld, ResultRow } from "./types";
 
 /** 每秒拉开多少棱镜度 */
@@ -219,16 +222,20 @@ class VergenceGame implements Game {
   }
 }
 
-const result = (m: Record<string, number>): ResultRow[] => {
+const result = (m: Record<string, number>, phoria: PhoriaChoice): ResultRow[] => {
   const bo = m.bo ?? 0;
   const bi = m.bi ?? 0;
+  const focus =
+    phoria === "unset"
+      ? "重点看两侧的范围有没有变大。"
+      : `${PHORIA_NAMES[phoria]}重点看${sideName(isFocusSide("converge", phoria) ? "converge" : "diverge")}一侧有没有变大。`;
   return [
     {
       label: "清晰单视范围",
       value: `散开 ${fmtAmount(bi, 0)} ～ 集合 ${fmtAmount(bo, 0)}`,
       note: !bo && !bi
         ? "这次没有完成测量。下次开始后先按住，画面模糊或重影时再松开。"
-        : "这是画面开始模糊时的临界值（模糊点），不是医院测的破裂点，只能和自己比较。外隐斜重点看集合一侧有没有变大。",
+        : `这是画面开始模糊时的临界值（模糊点），不是医院测的破裂点，只能和自己比较。${focus}`,
     },
     { label: "训练阶段融合时间", value: fmtClock(m.holdSeconds ?? 0) },
   ];
@@ -264,7 +271,11 @@ export const vergenceRange: GameDef = {
     "测量：按住「按住」或空格，画面会慢慢拉近。保持不住（模糊或重影）时松开。集合、散开方向各测两次。",
     "训练：画面在刚测出的范围内来回拉近推远，能保持单一清晰就一直按住。",
   ],
-  tip: "外隐斜先看测量结果里集合一侧的数值。训练阶段两边都会练，但集合方向的进步最值得追。",
+  tip: {
+    exo: "外隐斜先看测量结果里集合一侧的数值。训练阶段两边都会练，但集合方向的进步最值得追。",
+    eso: "内隐斜先看测量结果里散开一侧的数值。训练阶段两边都会练，但散开方向的进步最值得追。",
+    unset: "先看测量结果，记住自己清晰单一的范围。训练阶段两个方向都会练。",
+  },
   controls: "按住按钮或空格 = 画面单一清晰；模糊或重影时松开",
   seconds: 210,
   hold: true,

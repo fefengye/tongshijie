@@ -43,9 +43,10 @@ afterAll(async () => {
 
 const app = () => ctx!.app;
 
+/** 注册一个账号。注册时选外隐斜，自带的计划就是四个步骤的「外隐斜日常流程」，下面按它的步骤号对计划的归属 */
 async function signUp(email = "a@example.com"): Promise<Browser> {
   const b = new Browser(app());
-  expect((await b.post("/api/auth/register", { email, password: "pupil-train-88", inviteCode: await createInvite(ctx!.db) })).status).toBe(201);
+  expect((await b.post("/api/auth/register", { email, password: "pupil-train-88", inviteCode: await createInvite(ctx!.db), phoria: "exo" })).status).toBe(201);
   return b;
 }
 

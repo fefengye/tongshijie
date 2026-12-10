@@ -16,6 +16,7 @@ export function toProfile(u: User): UserProfile {
     email: u.email,
     nickname: u.nickname,
     nonDominantEye: u.nonDominantEye,
+    phoria: u.phoria,
     createdAt: u.createdAt.toISOString(),
   };
 }
@@ -31,10 +32,10 @@ export async function registerUser(db: Db, input: RegisterInput, mode: Registrat
   const passwordHash = await hashPassword(input.password);
   try {
     return await db.transaction(async (tx) => {
-      const [user] = await tx.insert(users).values({ email: input.email, passwordHash }).returning();
+      const [user] = await tx.insert(users).values({ email: input.email, passwordHash, phoria: input.phoria ?? null }).returning();
       await tx.insert(userSettings).values({ userId: user.id });
-      // 新账号自带一份默认计划，大厅的今日卡片马上就有内容
-      await createDefaultPlan(tx, user.id);
+      // 新账号按隐斜类型自带一份默认计划，大厅的今日卡片马上就有内容
+      await createDefaultPlan(tx, user.id, user.phoria);
       if (invite) await consumeInvite(tx, invite, user.id);
       return user;
     });
@@ -71,6 +72,7 @@ export async function updateProfile(db: Db, userId: string, patch: ProfilePatch)
   const values: Partial<typeof users.$inferInsert> = {};
   if ("nickname" in patch) values.nickname = patch.nickname || null;
   if ("nonDominantEye" in patch) values.nonDominantEye = patch.nonDominantEye;
+  if ("phoria" in patch) values.phoria = patch.phoria;
   const [user] = await db.update(users).set(values).where(eq(users.id, userId)).returning();
   return user;
 }

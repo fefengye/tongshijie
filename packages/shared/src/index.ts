@@ -7,9 +7,13 @@ import { z } from "zod";
 
 export type Eye = "left" | "right";
 export type FilterKind = "red-cyan" | "red-green" | "red-blue";
+/** 隐斜类型：外隐斜还是内隐斜 */
+export type Phoria = "exo" | "eso";
 
 export const EYES = ["left", "right"] as const;
 export const FILTER_KINDS = ["red-cyan", "red-green", "red-blue"] as const;
+export const PHORIAS = ["exo", "eso"] as const;
+export const PHORIA_NAMES: Record<Phoria, string> = { exo: "外隐斜", eso: "内隐斜" };
 
 /** 眼镜设置：跟着账号走（人和眼镜不会因为换设备而变） */
 export interface GlassesSettings {
@@ -26,6 +30,8 @@ export interface UserProfile {
   nickname: string | null;
   /** 非主视眼，只是资料，不影响训练逻辑 */
   nonDominantEye: Eye | null;
+  /** 隐斜类型。还没确定（或者还没选过）是 null */
+  phoria: Phoria | null;
   /** ISO 时间 */
   createdAt: string;
 }
@@ -58,11 +64,14 @@ export const registerSchema = z.object({
   password: passwordSchema,
   /** 邀请码制下必填，开放注册时忽略 */
   inviteCode: z.string().trim().max(40).optional(),
+  /** 隐斜类型。不填就是还没确定 */
+  phoria: z.enum(PHORIAS).nullable().optional(),
 });
 
 export const profilePatchSchema = z.object({
   nickname: z.string().trim().max(NICKNAME_MAX, `最多 ${NICKNAME_MAX} 个字`).nullable().optional(),
   nonDominantEye: z.enum(EYES).nullable().optional(),
+  phoria: z.enum(PHORIAS).nullable().optional(),
 });
 
 export const glassesPatchSchema = z.object({
@@ -314,16 +323,34 @@ export interface PlanCalendar {
   days: CalendarDay[];
 }
 
-/** 新账号默认得到的计划 */
-export const DEFAULT_PLAN: PlanInput = {
-  name: "外隐斜日常流程",
-  steps: [
-    { gameId: "trace-lines" },
-    { gameId: "hold-converge" },
-    { gameId: "vergence-range" },
-    { gameId: "near-balls" },
-  ],
-  perDay: 1,
-  weekdays: [0, 1, 2, 3, 4, 5, 6],
-  totalTarget: null,
-};
+const DEFAULT_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
+
+/** 新账号默认得到的计划，按隐斜类型各一份。中间那一步换成这个人该多练的方向 */
+export const DEFAULT_PLANS = {
+  exo: {
+    name: "外隐斜日常流程",
+    steps: [{ gameId: "trace-lines" }, { gameId: "hold-converge" }, { gameId: "vergence-range" }, { gameId: "near-balls" }],
+    perDay: 1,
+    weekdays: DEFAULT_WEEKDAYS,
+    totalTarget: null,
+  },
+  eso: {
+    name: "内隐斜日常流程",
+    steps: [{ gameId: "trace-lines" }, { gameId: "hold-diverge" }, { gameId: "vergence-range" }, { gameId: "near-balls" }],
+    perDay: 1,
+    weekdays: DEFAULT_WEEKDAYS,
+    totalTarget: null,
+  },
+  /** 还没确定隐斜类型：两边都练的流程，不偏向哪一个方向 */
+  unset: {
+    name: "基础流程",
+    steps: [{ gameId: "trace-lines" }, { gameId: "vergence-range" }, { gameId: "near-balls" }],
+    perDay: 1,
+    weekdays: DEFAULT_WEEKDAYS,
+    totalTarget: null,
+  },
+} satisfies Record<Phoria | "unset", PlanInput>;
+
+export function defaultPlanOf(phoria: Phoria | null): PlanInput {
+  return DEFAULT_PLANS[phoria ?? "unset"];
+}

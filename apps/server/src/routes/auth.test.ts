@@ -22,7 +22,7 @@ afterAll(async () => {
 const db = () => ctx!.db;
 const app = () => ctx!.app;
 
-async function register(body: { email: string; password: string; inviteCode?: string }): Promise<{ b: Browser; res: Response }> {
+async function register(body: { email: string; password: string; inviteCode?: string; phoria?: "exo" | "eso" }): Promise<{ b: Browser; res: Response }> {
   const b = new Browser(app());
   return { b, res: await b.post("/api/auth/register", body) };
 }
@@ -47,7 +47,7 @@ describe("注册与登录", () => {
     const res = await b.get("/api/me");
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
-      user: { id: expect.any(String), email: EMAIL, nickname: null, nonDominantEye: null, createdAt: expect.any(String) },
+      user: { id: expect.any(String), email: EMAIL, nickname: null, nonDominantEye: null, phoria: null, createdAt: expect.any(String) },
       settings: { redEye: "left", filter: "red-cyan", level: { left: 1, right: 1 } },
     });
   });
@@ -220,11 +220,21 @@ describe("资料与眼镜设置", () => {
     expect(await (await b.patch("/api/me", { nickname: null })).json()).toMatchObject({ user: { nickname: null, nonDominantEye: "right" } });
   });
 
-  test("只传了哪项就只改哪项", async () => {
-    const b = await signUp();
-    await b.patch("/api/me", { nickname: "小明" });
-    expect(await (await b.patch("/api/me", { nonDominantEye: "left" })).json()).toMatchObject({ user: { nickname: "小明", nonDominantEye: "left" } });
-  });
+    test("只传了哪项就只改哪项", async () => {
+      const b = await signUp();
+      await b.patch("/api/me", { nickname: "小明", phoria: "eso" });
+      expect(await (await b.patch("/api/me", { nonDominantEye: "left" })).json()).toMatchObject({ user: { nickname: "小明", nonDominantEye: "left", phoria: "eso" } });
+    });
+
+    test("注册时可以选隐斜类型，以后能改也能改回「还没确定」", async () => {
+      const { b } = await register({ email: EMAIL, password: PASS, inviteCode: await createInvite(db()), phoria: "eso" });
+      expect(await (await b.get("/api/me")).json()).toMatchObject({ user: { phoria: "eso" } });
+      expect(await (await b.patch("/api/me", { phoria: "exo" })).json()).toMatchObject({ user: { phoria: "exo" } });
+      expect(await (await b.patch("/api/me", { phoria: null })).json()).toMatchObject({ user: { phoria: null } });
+      const bad = await b.patch("/api/me", { phoria: "straight" });
+      expect(bad.status).toBe(400);
+      expect((await json(bad)).error).toMatchObject({ fields: { phoria: expect.any(String) } });
+    });
 
   test("眼镜设置可以修改并同步", async () => {
     const b = await signUp();

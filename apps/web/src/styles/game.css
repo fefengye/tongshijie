@@ -353,7 +353,7 @@
     @apply sticky bottom-0 bg-card pt-3 pb-6;
   }
 
-  /* 给外隐斜的提醒：用琥珀色，和画面里的红蓝分开 */
+  /* 训练提示（按隐斜类型换）：用琥珀色，和画面里的红蓝分开 */
   .tip {
     @apply mt-4 rounded-r-lg border-l-4 border-warning bg-warning/10 px-4 py-3 text-16;
   }

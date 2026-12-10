@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { fieldErrors, registerSchema } from "@eye/shared";
 import { CircleAlertIcon } from "@lucide/vue";
+import type { AcceptableValue } from "reka-ui";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { messageOf } from "@/core/api";
 import { afterSignIn, authOptions, register } from "@/core/auth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAction } from "@/composables/useAction";
 import AuthCard from "./AuthCard.vue";
 import { altTo, nextOf } from "./next";
@@ -25,6 +27,12 @@ const next = computed(() => nextOf(route.query));
 const email = ref("");
 const password = ref("");
 const inviteCode = ref("");
+// 隐斜类型：默认还没确定。再点一次已经选中的项不让它取消（这时发来的是空的）
+const UNSET = "unset";
+const phoria = ref(UNSET);
+function pickPhoria(value: AcceptableValue | AcceptableValue[]): void {
+  if (value === UNSET || value === "exo" || value === "eso") phoria.value = value;
+}
 const errors = ref<Record<string, string>>({});
 // 服务器没说是哪个输入框的问题（试得太频繁）：写在表单里，理由同登录页
 const failure = ref("");
@@ -49,7 +57,12 @@ void load();
 
 async function submit(): Promise<void> {
   failure.value = "";
-  const parsed = registerSchema.safeParse({ email: email.value, password: password.value, inviteCode: inviteCode.value || undefined });
+  const parsed = registerSchema.safeParse({
+    email: email.value,
+    password: password.value,
+    inviteCode: inviteCode.value || undefined,
+    phoria: phoria.value === UNSET ? null : phoria.value,
+  });
   errors.value = parsed.success ? {} : fieldErrors(parsed.error);
   if (!parsed.success) return;
   // 邀请码制下必须填。校验规则里它是可填可不填的，因为开放注册时用不到，所以这里单独查
@@ -101,6 +114,15 @@ async function submit(): Promise<void> {
           <FieldDescription v-if="!errors.inviteCode">目前仅限邀请注册，请向站长索要邀请码。<br />不区分大小写。</FieldDescription>
           <FieldError v-else>{{ errors.inviteCode }}</FieldError>
         </Field>
+        <FieldSet>
+          <FieldLegend>你是哪一种隐斜？</FieldLegend>
+          <ToggleGroup :model-value="phoria" type="single" variant="outline" aria-label="隐斜类型" @update:model-value="pickPhoria">
+            <ToggleGroupItem :value="UNSET">还没确定</ToggleGroupItem>
+            <ToggleGroupItem value="exo">外隐斜</ToggleGroupItem>
+            <ToggleGroupItem value="eso">内隐斜</ToggleGroupItem>
+          </ToggleGroup>
+          <FieldDescription>按双眼视功能检查的结果选。它决定新账号自带的训练安排，以后在「我的」里能改。</FieldDescription>
+        </FieldSet>
       </FieldGroup>
       <Button type="submit" class="w-full" :disabled="busy">{{ busy ? "请稍候…" : "注册" }}</Button>
     </form>

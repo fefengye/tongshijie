@@ -1,5 +1,5 @@
 import { boolean, date, bigserial, index, inet, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { EYES, FILTER_KINDS, type PlanStep } from "@eye/shared";
+import { EYES, FILTER_KINDS, PHORIAS, type PlanStep } from "@eye/shared";
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -13,6 +13,8 @@ export const users = pgTable(
     nickname: text("nickname"),
     /** 非主视眼，只是资料 */
     nonDominantEye: text("non_dominant_eye", { enum: EYES }),
+    /** 隐斜类型：外隐斜还是内隐斜。没选过的是 null */
+    phoria: text("phoria", { enum: PHORIAS }),
     createdAt: at("created_at")
       .notNull()
       .defaultNow(),

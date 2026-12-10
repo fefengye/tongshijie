@@ -2,6 +2,7 @@ import { Anaglyph, eyeColor } from "../core/anaglyph";
 import { me } from "../core/auth";
 import { Cheer } from "../core/cheer";
 import { fmtClock, fmtMinutes } from "../core/format";
+import { phoriaName, phoriaOf, type PhoriaChoice } from "../core/phoria";
 import { currentPlan, nextStepOf, noteStep } from "../core/plans";
 import { recordSession } from "../core/recorder";
 import { loadSettings, saveSettings, geometryOf, type Settings } from "../core/settings";
@@ -36,6 +37,8 @@ const GAME_KEYS = [" ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 export class GameShell {
   readonly eyes: Anaglyph;
   readonly world: GameWorld;
+  /** 这个人的隐斜类型。提示、结算里的说明和有没有「集合负荷」都按它走 */
+  private readonly phoria: PhoriaChoice;
   private readonly def: GameDef;
   private readonly opts: ShellOptions;
   private readonly root: HTMLElement;
@@ -114,6 +117,7 @@ export class GameShell {
     this.root = h("div", { class: "game" }, header, h("div", { class: "game-body" }, this.cheerView.side, this.stage), footer);
     host.append(this.root);
 
+    this.phoria = phoriaOf(me()?.user);
     this.world = {
       shell: this,
       eyes: this.eyes,
@@ -123,6 +127,7 @@ export class GameShell {
       settings,
       geometry: geometryOf(settings),
       options: {},
+      phoria: this.phoria,
     };
 
     this.observer = new ResizeObserver(() => this.fit());
@@ -282,9 +287,11 @@ export class GameShell {
 
   private showIntro(): void {
     this.phase = "intro";
-    const { def } = this;
-    const options = def.options ?? [];
-    const plan = this.opts.plan;
+      const { def } = this;
+      // 内隐斜不加集合负荷：滑块不出现，计划里预设过的也不算
+      const options = (def.options ?? []).filter((o) => o.key !== "load" || this.phoria !== "eso");
+      const tip = def.tip?.[this.phoria];
+      const plan = this.opts.plan;
     const kicker = plan
       ? `${plan.title} · 第 ${plan.index + 1} / ${plan.steps.length} 项 · ${CATEGORY_NAMES[def.category]}`
       : `${CATEGORY_NAMES[def.category]} · 约 ${fmtMinutes(def.seconds)}`;
@@ -308,7 +315,7 @@ export class GameShell {
       h("div", { class: "kicker" }, kicker),
       h("h2", null, def.name),
       h("ul", { class: "how" }, ...def.how.map((line) => h("li", null, line))),
-      def.tip ? h("p", { class: "tip" }, h("b", null, "外隐斜重点 "), def.tip) : null,
+        tip ? h("p", { class: "tip" }, h("b", null, `${phoriaName(this.phoria)}重点 `), tip) : null,
       sliders.length ? h("div", { class: "opts" }, ...sliders) : null,
       h(
         "div",
@@ -409,7 +416,7 @@ export class GameShell {
   }
 
   private showResult(metrics: Record<string, number>, seconds: number, score: number, uploaded: Promise<boolean> | null): void {
-    const rows: ResultRow[] = this.def.result?.(metrics) ?? [];
+    const rows: ResultRow[] = this.def.result?.(metrics, this.phoria) ?? [];
     const next = this.nextStep();
     // 成绩上传的结果：成功、或者暂时留在本机等联网
     const sync = h("p", { class: "sync-line" }, uploaded ? "正在保存成绩…" : "");

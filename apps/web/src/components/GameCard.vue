@@ -9,7 +9,7 @@ import { useStats } from "@/composables/useStats";
 import GameThumb from "./GameThumb.vue";
 
 /** 一张游戏卡片，大厅和首页共用：顶上是游戏自己画的预览图，下面是名字、说明、时长。
- *  featured 是每一类的第一张：大卡片，横幅大图，多一句外隐斜的训练提示。
+ *  featured 是每一类的第一张：大卡片，横幅大图，多一句训练提示。
  *  wide：三列时最后一张横向占两格，把最后一行补满。
  *  go 是右下角入口上的字。plain 给首页用：不显示最好成绩和训练提示，那些是账号里的数据 */
 const props = withDefaults(defineProps<{ game: GameDef; featured?: boolean; wide?: boolean; plain?: boolean; go?: string }>(), { go: "开始 →" });

@@ -1,6 +1,7 @@
 import type { Anaglyph } from "../core/anaglyph";
 import type { Geometry } from "../core/optics";
 import { fmtDelta } from "../core/format";
+import type { PhoriaChoice } from "../core/phoria";
 import type { Rng } from "../core/rng";
 import type { Settings } from "../core/settings";
 import type { GameShell } from "./shell";
@@ -21,6 +22,8 @@ export interface GameWorld {
   settings: Settings;
   geometry: Geometry;
   options: GameOptions;
+  /** 这个人的隐斜类型。提示和结算里的说明按它换 */
+  phoria: PhoriaChoice;
 }
 
 export type PointerKind = "down" | "up" | "move";
@@ -67,8 +70,8 @@ export interface GameDef {
   en: string;
   blurb: string;
   how: string[];
-  /** 针对外隐斜的训练提示 */
-  tip?: string;
+  /** 训练提示，按隐斜类型分开写。这一类没写的就不显示 */
+  tip?: Partial<Record<PhoriaChoice, string>>;
   /** 游戏中底部常驻的操作提示 */
   controls: string;
   seconds: number;
@@ -79,7 +82,7 @@ export interface GameDef {
   hold?: boolean;
   options?: OptionDef[];
   best?: BestSpec;
-  result?(metrics: Record<string, number>): ResultRow[];
+  result?(metrics: Record<string, number>, phoria: PhoriaChoice): ResultRow[];
   create(world: GameWorld): Game;
   preview(eyes: Anaglyph, w: number, h: number, rng: Rng): void;
 }

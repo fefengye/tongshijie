@@ -3,6 +3,7 @@ import type { Category } from "@/games/types";
 import type { PlanInput, PlanStep } from "@eye/shared";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from "@lucide/vue";
 import { computed, ref, useId } from "vue";
+import { phoriaOf } from "@/core/phoria";
 import { GAMES, findGame } from "@/games/registry";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -11,6 +12,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { useAction } from "@/composables/useAction";
+import { useMe } from "@/composables/useMe";
 import { LOAD_OPTIONS, NO_LOAD, PER_DAY_OPTIONS } from "./format";
 import { FIELDS, readPlanForm } from "./formValue";
 
@@ -38,6 +40,10 @@ const total = ref(props.initial.totalTarget === null ? "" : String(props.initial
 const errors = ref<Record<string, string>>({});
 const { busy, run } = useAction(errors, FIELDS);
 
+// 内隐斜不加集合负荷：哪一步都不能预设，原来预设过的在保存时会被去掉
+const noLoad = phoriaOf(useMe().value) === "eso";
+const dropping = computed(() => noLoad && steps.value.some((s) => s.load));
+
 const rows = computed(() =>
   steps.value.map((step) => {
     const game = findGame(step.gameId);
@@ -45,7 +51,7 @@ const rows = computed(() =>
       step,
       game,
       // 只有带「集合负荷」选项的游戏才能预设负荷
-      canLoad: !!game?.options?.some((o) => o.key === "load"),
+      canLoad: !noLoad && !!game?.options?.some((o) => o.key === "load"),
       load: step.load ? String(step.load) : NO_LOAD,
     };
   }),
@@ -85,7 +91,13 @@ const weekdayValues = computed({
 });
 
 async function submit(): Promise<void> {
-  const read = readPlanForm({ name: name.value, steps: steps.value, perDay: perDay.value, weekdays: weekdays.value, totalTarget: total.value });
+    const read = readPlanForm({
+      name: name.value,
+      steps: noLoad ? steps.value.map(({ gameId }) => ({ gameId })) : steps.value,
+      perDay: perDay.value,
+      weekdays: weekdays.value,
+      totalTarget: total.value,
+    });
   errors.value = read.errors;
   const input = read.input;
   if (!input) return;
@@ -98,7 +110,7 @@ async function submit(): Promise<void> {
     <FieldGroup class="gap-6" :class="cn(scrolled && '-mx-6 w-auto min-h-0 flex-1 overflow-y-auto px-6 pb-2')">
       <Field :data-invalid="!!errors.name">
         <FieldLabel :for="`${uid}-name`">计划名称</FieldLabel>
-        <Input :id="`${uid}-name`" v-model="name" maxlength="30" placeholder="比如：外隐斜日常流程" autocomplete="off" class="max-w-xl" :aria-invalid="!!errors.name" />
+        <Input :id="`${uid}-name`" v-model="name" maxlength="30" placeholder="比如：日常流程" autocomplete="off" class="max-w-xl" :aria-invalid="!!errors.name" />
         <FieldError v-if="errors.name">{{ errors.name }}</FieldError>
       </Field>
 
@@ -138,6 +150,7 @@ async function submit(): Promise<void> {
             </div>
           </li>
         </ol>
+        <FieldDescription v-if="dropping">内隐斜不加集合负荷：这里不能预设，原来预设过的在保存时会被去掉。</FieldDescription>
         <Button type="button" variant="outline" class="self-start" :disabled="steps.length >= MAX_STEPS" @click="steps.push({ gameId: GAMES[0].id })">
           <PlusIcon data-icon="inline-start" />
           添加一步

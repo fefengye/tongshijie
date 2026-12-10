@@ -1,10 +1,13 @@
+import { PHORIA_NAMES } from "@eye/shared";
 import { BOTH_COLOR, type Anaglyph, type Painter } from "../core/anaglyph";
 import { fmtAmount, fmtClock, fmtDelta } from "../core/format";
+import type { PhoriaChoice } from "../core/phoria";
 import { demandToPx, eyeOffsets } from "../core/optics";
 import type { Eye } from "../core/settings";
 import { h, inputRange } from "./dom";
 import { catFace, puppyFace, text, type Ctx } from "./draw";
 import { previous } from "./shared";
+import { isFocusSide, sideName, type Side } from "./tips";
 import type { Game, GameDef, GameWorld, ResultRow } from "./types";
 
 /** 保持多久算"拿下"这一档 */
@@ -201,17 +204,23 @@ class FusionGame implements Game {
   }
 }
 
+/** 结算里「保持」那一行的说明：这一侧是重点就鼓励往外推，不是就只求维持 */
+function sideNote(side: Side, phoria: PhoriaChoice): string {
+  if (phoria === "unset") return "重点看这个数：清晰单一的范围在变大，就是进步。不要靠眯眼或歪头硬撑。";
+  const name = PHORIA_NAMES[phoria];
+  return isFocusSide(side, phoria)
+    ? `${name}重点看这个数：清晰单一的范围在变大，就是进步。不要靠眯眼或歪头硬撑。`
+    : `${name}的${sideName(side)}方向一般不弱，能维持住就行，不必追求更大的量。`;
+}
+
 function rows(sign: 1 | -1, mode: Mode) {
-  return (m: Record<string, number>): ResultRow[] => {
-    const name = sign > 0 ? "集合" : "散开";
+  return (m: Record<string, number>, phoria: PhoriaChoice): ResultRow[] => {
+    const side: Side = sign > 0 ? "converge" : "diverge";
     const out: ResultRow[] = [
       {
-        label: `${name}保持`,
+        label: `${sideName(side)}保持`,
         value: fmtAmount(m.peak ?? 0),
-        note:
-          sign > 0
-            ? "外隐斜重点看这个数：清晰单一的范围在变大，就是进步。不要靠眯眼或歪头硬撑。"
-            : "外隐斜的散开方向一般不弱，能维持住就行，不必追求更大的量。",
+        note: sideNote(side, phoria),
       },
       { label: "累计融合时间", value: fmtClock(m.holdSeconds ?? 0) },
     ];
@@ -245,8 +254,18 @@ function preview(animal: Animal, sign: 1 | -1) {
   };
 }
 
-const CONVERGE_TIP = "外隐斜的核心训练：把清晰单一的范围一点点往外推。重影了就退回来，不硬撑。";
-const DIVERGE_TIP = "外隐斜的散开方向通常不弱，维持即可。练到不舒服就停，不要追求更大的量。";
+const CORE = "把清晰单一的范围一点点往外推。重影了就退回来，不硬撑。";
+
+/** 开始前的训练提示：这一侧是重点就是「核心训练」，不是就只求维持 */
+function sideTip(side: Side, phoria: PhoriaChoice): string {
+  if (phoria === "unset") return `${side === "converge" ? "向内对眼" : "向外放松"}的训练：${CORE}`;
+  const name = PHORIA_NAMES[phoria];
+  return isFocusSide(side, phoria)
+    ? `${name}的核心训练：${CORE}`
+    : `${name}的${sideName(side)}方向通常不弱，维持即可。练到不舒服就停，不要追求更大的量。`;
+}
+
+const tipsOf = (side: Side): GameDef["tip"] => ({ exo: sideTip(side, "exo"), eso: sideTip(side, "eso"), unset: sideTip(side, "unset") });
 const HOLD_CONTROLS = "按住按钮或空格 = 画面单一清晰；出现数字按 1–4";
 const MANUAL_CONTROLS = "← → 或滑块调分离量；按住按钮或空格保持融合 5 秒";
 
@@ -270,7 +289,7 @@ export const fusionGames: GameDef[] = [
       "画面单一清晰时按住「按住」或空格，分离量会慢慢变大，你要跟着保持融合。松开就会退回来。",
       "偶尔会出现一个数字，按出它来，证明两只眼都在看。",
     ],
-    tip: CONVERGE_TIP,
+    tip: tipsOf("converge"),
     controls: HOLD_CONTROLS,
     seconds: 180,
     hold: true,
@@ -291,7 +310,7 @@ export const fusionGames: GameDef[] = [
       "用滑块或 ← → 调分离量。在当前分离量下按住并保持融合 5 秒，就算拿下这一档。",
       "一点点加大，找到自己的极限。中间那张脸会显得更近、更小，这是正常的。",
     ],
-    tip: CONVERGE_TIP,
+    tip: tipsOf("converge"),
     controls: MANUAL_CONTROLS,
     seconds: 150,
     hold: true,
@@ -312,7 +331,7 @@ export const fusionGames: GameDef[] = [
       "画面单一清晰时按住「按住」或空格，分离量会慢慢变大，你要跟着保持融合。",
       "偶尔会出现一个数字，按出它来，证明两只眼都在看。",
     ],
-    tip: DIVERGE_TIP,
+    tip: tipsOf("diverge"),
     controls: HOLD_CONTROLS,
     seconds: 150,
     hold: true,
@@ -331,7 +350,7 @@ export const fusionGames: GameDef[] = [
       "用滑块或 ← → 调分离量。在当前分离量下按住并保持融合 5 秒，就算拿下这一档。",
       "中间那只小狗会显得更远、更大，这是正常的。",
     ],
-    tip: DIVERGE_TIP,
+    tip: tipsOf("diverge"),
     controls: MANUAL_CONTROLS,
     seconds: 150,
     hold: true,

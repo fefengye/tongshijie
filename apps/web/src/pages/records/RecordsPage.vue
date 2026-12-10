@@ -6,6 +6,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { client, messageOf, request } from "@/core/api";
 import { fmtDate, fmtMinutes } from "@/core/format";
+import { phoriaOf } from "@/core/phoria";
 import { minutesOfLastDays, streakOf } from "@/core/stats";
 import { daysBefore, localDateOf } from "@/core/storage";
 import { GAMES, findGame } from "@/games/registry";
@@ -22,7 +23,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
+import { useMe } from "@/composables/useMe";
 import { useStats } from "@/composables/useStats";
+import { focusChartOf } from "./focus";
 import StatTile from "./StatTile.vue";
 import TrendChart from "./TrendChart.vue";
 import { BLUE, GRAY, toPoints, type Series } from "./trend";
@@ -30,6 +33,8 @@ import { BLUE, GRAY, toPoints, type Series } from "./trend";
 document.title = "训练记录 · 眼睛练习";
 
 const all = useStats();
+// 结算里每一行的说明按隐斜类型换
+const phoria = phoriaOf(useMe().value);
 const empty = computed(() => (all.value?.count ?? 0) === 0);
 
 // ---- 顶上的几个数 ----
@@ -78,23 +83,25 @@ interface Chart {
   loading: boolean;
   error: string;
 }
-const charts = ref<Chart[]>([
-  {
-    title: "集合保持",
-    note: "外隐斜最该关注的一条线：能保持 5 秒以上的集合量。",
-    empty: "还没练过集合保持。",
+/** 「保持」那张图：几条线都是各游戏的峰值 */
+function focusChart(focus: ReturnType<typeof focusChartOf>): Chart {
+  return {
+    title: focus.title,
+    note: focus.note,
+    empty: focus.empty,
     lowerIsBetter: false,
     load: async () => {
-      const [hold, manual] = await Promise.all([seriesOf("hold-converge", "peak"), seriesOf("manual-converge", "peak")]);
-      return [
-        { label: "集合保持", color: BLUE, points: hold },
-        { label: "手动集合", color: GRAY, points: manual },
-      ];
+      const lists = await Promise.all(focus.series.map((s) => seriesOf(s.gameId, "peak")));
+      return lists.map((points, i) => ({ label: focus.series[i]!.label, color: i === 0 ? BLUE : GRAY, points }));
     },
     series: [],
     loading: true,
     error: "",
-  },
+  };
+}
+const charts = ref<Chart[]>([
+  // 第一张跟着隐斜类型走：外隐斜看集合，内隐斜看散开，还没确定时两个方向各一条线
+  focusChart(focusChartOf(phoria)),
   {
     title: "清晰单视范围",
     note: "「拉近推远」里测到的模糊点，散开和集合两个方向。",
@@ -201,7 +208,7 @@ function retry(): void {
 
 /** 这一场的成绩：各游戏自己的指标，一项一块 */
 function results(s: SessionView): ResultRow[] {
-  return findGame(s.gameId)?.result?.(s.metrics) ?? [];
+    return findGame(s.gameId)?.result?.(s.metrics, phoria) ?? [];
 }
 
 const dayText = (date: string): string => date.slice(5);

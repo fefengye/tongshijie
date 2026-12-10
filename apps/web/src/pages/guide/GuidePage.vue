@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { TargetIcon, TriangleAlertIcon } from "@lucide/vue";
+import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import AppFooter from "@/components/AppFooter.vue";
 import AppHeader from "@/components/AppHeader.vue";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { GUIDE_FAQ } from "./content";
+import { useMe } from "@/composables/useMe";
+import { FOCUS_CARDS, GUIDE_FAQ } from "./content";
 
 document.title = "使用指南 · 眼睛练习";
+
+/** 训练重点：按这个人的隐斜类型给一张。还没确定的两种都看 */
+const user = useMe();
+const cards = computed(() => (user.value?.phoria ? FOCUS_CARDS.filter((c) => c.phoria === user.value?.phoria) : FOCUS_CARDS));
+const both = computed(() => cards.value.length > 1);
 </script>
 
 <template>
@@ -34,30 +41,32 @@ document.title = "使用指南 · 眼睛练习";
           <h2 class="text-24 font-semibold tracking-tight">每次怎么练</h2>
           <ol class="mt-4 flex flex-col gap-3 leading-relaxed list-decimal pl-8 marker:text-muted-foreground marker:font-semibold marker:tabular-nums">
             <li>每天 1 次，10–15 分钟。宁少勿多，疲劳就停。</li>
-            <li>顺序：先用同时视热身，再练双眼融合，最后用立体视收尾。大厅里的「外隐斜日常流程」就是按这个排的。</li>
+            <li>顺序：先用同时视热身，再练双眼融合，最后用立体视收尾。新账号自带的那份日常流程就是按这个排的。</li>
             <li>在「清晰、单一」的范围内练。出现重影或持续模糊就退回来，不要眯眼、歪头或硬撑。</li>
             <li>两种颜色都要一直看得见。哪种颜色时有时无，说明那只眼此刻被抑制了：放松，或者到设置里把偏暗的一边调亮。</li>
             <li>每个游戏 3–5 分钟就够，中间看看远处休息一下。</li>
           </ol>
         </section>
 
-        <Card>
-          <CardHeader>
-            <h2 class="flex items-center gap-2 text-24 font-semibold tracking-tight">
-              <TargetIcon class="text-primary size-5 shrink-0" aria-hidden="true" />
-              外隐斜的训练重点
-            </h2>
-          </CardHeader>
-          <CardContent class="flex flex-col gap-4 leading-relaxed">
-            <p>外隐斜是双眼在放松时偏向外侧，要靠额外的向内集合才能看成一个。训练的目标是让「轻松集合」的范围更大、更持久，而不是直接改变眼位。</p>
-            <ul class="flex flex-col gap-3 list-disc pl-6 marker:text-muted-foreground">
-              <li>优先练：集合保持、手动集合、拉近推远。重点看三个数——集合保持的峰值、清晰单视范围里集合一侧的数值、能连续保持的时间。</li>
-              <li>散开方向（散开保持、手动散开）以「维持」为目标。练到不舒服就停，不要追求更大的量。</li>
-              <li>同时视和立体视游戏可以加「集合负荷」：在向内集合的状态下完成，更接近日常用眼。</li>
-              <li>通常要坚持数周到数月才会感到变化。建议先在视光门诊做一次双眼视功能检查（眼位、融像范围、调节功能），带着结果练更有数，复查时也有对照。</li>
-            </ul>
-          </CardContent>
-        </Card>
+        <div class="flex flex-col gap-4">
+          <p v-if="both" class="text-muted-foreground">
+            还没确定是哪一种隐斜的话，两张都看。到<RouterLink to="/account/profile" class="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">「我的」</RouterLink>里选好以后，这里只留适合你的一张。
+          </p>
+          <Card v-for="card in cards" :key="card.phoria">
+            <CardHeader>
+              <h2 class="flex items-center gap-2 text-24 font-semibold tracking-tight">
+                <TargetIcon class="text-primary size-5 shrink-0" aria-hidden="true" />
+                {{ card.title }}
+              </h2>
+            </CardHeader>
+            <CardContent class="flex flex-col gap-4 leading-relaxed">
+              <p>{{ card.intro }}</p>
+              <ul class="flex flex-col gap-3 list-disc pl-6 marker:text-muted-foreground">
+                <li v-for="point in card.points" :key="point">{{ point }}</li>
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
 
         <section>
           <h2 class="text-24 font-semibold tracking-tight">常见问题</h2>
