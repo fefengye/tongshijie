@@ -28,7 +28,7 @@ export interface UserProfile {
   id: string;
   email: string;
   nickname: string | null;
-  /** 非主视眼，只是资料，不影响训练逻辑 */
+  /** 非主视眼。有的游戏把关键的画面交给它看（练弱眼）；没选过的是 null */
   nonDominantEye: Eye | null;
   /** 隐斜类型。还没确定（或者还没选过）是 null */
   phoria: Phoria | null;

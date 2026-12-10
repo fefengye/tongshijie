@@ -3,7 +3,7 @@ import type { Geometry } from "../core/optics";
 import { fmtDelta } from "../core/format";
 import type { PhoriaChoice } from "../core/phoria";
 import type { Rng } from "../core/rng";
-import type { Settings } from "../core/settings";
+import type { Eye, Settings } from "../core/settings";
 import type { GameShell } from "./shell";
 import type { Side } from "./tips";
 
@@ -34,6 +34,8 @@ export interface GameWorld {
   options: GameOptions;
   /** 这个人的隐斜类型。提示和结算里的说明按它换 */
   phoria: PhoriaChoice;
+  /** 资料里选的非主视眼；没选过是 null。关键的画面交给它看（见 games/eyes.ts） */
+  weakEye: Eye | null;
 }
 
 export type PointerKind = "down" | "up" | "move";
@@ -90,6 +92,8 @@ export interface GameDef {
   difficulty: Difficulty;
   /** 双眼融合的游戏练的是哪一侧：集合、散开，或者两边都练。别的类别不写 */
   side?: Side | "mixed";
+  /** 关键的画面交给非主视眼看（练弱眼）。开始前说明交给哪只眼；资料里没选时两只眼轮着来并提醒去选 */
+  weakEye?: boolean;
   /** 需要一个"按住 = 单一清晰"的按钮 */
   hold?: boolean;
   options?: OptionDef[];

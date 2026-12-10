@@ -11,7 +11,7 @@ export const users = pgTable(
     email: text("email").notNull(),
     passwordHash: text("password_hash").notNull(),
     nickname: text("nickname"),
-    /** 非主视眼，只是资料 */
+    /** 非主视眼。有的游戏把关键的画面交给它看（练弱眼） */
     nonDominantEye: text("non_dominant_eye", { enum: EYES }),
     /** 隐斜类型：外隐斜还是内隐斜。没选过的是 null */
     phoria: text("phoria", { enum: PHORIAS }),

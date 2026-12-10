@@ -9,6 +9,7 @@ import { loadSettings, saveSettings, geometryOf, type Settings } from "../core/s
 import { Rng } from "../core/rng";
 import { h, inputRange } from "./dom";
 import { CheerView } from "./cheerView";
+import { PICK_EYE_HINT, eyeName } from "./eyes";
 import { CATEGORY_NAMES, DIFFICULTY_NAMES, type Game, type GameDef, type GameWorld, type ResultRow } from "./types";
 
 export interface Hud {
@@ -130,6 +131,7 @@ export class GameShell {
       geometry: geometryOf(settings),
       options: {},
       phoria: this.phoria,
+      weakEye: me()?.user.nonDominantEye ?? null,
     };
 
     this.observer = new ResizeObserver(() => this.fit());
@@ -293,6 +295,9 @@ export class GameShell {
     // 内隐斜不加集合负荷：滑块不出现，计划里预设过的也不算
     const options = (def.options ?? []).filter((o) => o.key !== "load" || this.phoria !== "eso");
     const tip = def.tip?.[this.phoria];
+    // 关键的画面交给非主视眼的游戏：说一声交给哪只眼。资料里还没选时两只眼轮着来，提醒去选
+    const weak = this.world.weakEye;
+    const eyeNote = !def.weakEye ? null : weak ? `这一局关键的画面交给${eyeName(weak)}（你的非主视眼）看，让它多参与。` : `还没选非主视眼，这一局两只眼轮着来。${PICK_EYE_HINT}`;
     const plan = this.opts.plan;
     const kicker = plan
       ? `${plan.title} · 第 ${plan.index + 1} / ${plan.steps.length} 项 · ${CATEGORY_NAMES[def.category]}`
@@ -318,6 +323,7 @@ export class GameShell {
       h("h2", null, def.name),
       h("ul", { class: "how" }, ...def.how.map((line) => h("li", null, line))),
         tip ? h("p", { class: "tip" }, h("b", null, `${phoriaName(this.phoria)}重点 `), tip) : null,
+        eyeNote ? h("p", { class: "tip" }, h("b", null, "非主视眼 "), eyeNote) : null,
       sliders.length ? h("div", { class: "opts" }, ...sliders) : null,
       h(
         "div",

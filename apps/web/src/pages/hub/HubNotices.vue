@@ -11,11 +11,18 @@ import { Button } from "@/components/ui/button";
 import { useAction } from "@/composables/useAction";
 import { useMe } from "@/composables/useMe";
 
-/** 大厅顶上的提示：资料里还没选隐斜类型、还没上传的记录、服务器不收的记录，和旧版本留在本机的记录要不要导入 */
+/** 大厅顶上的提示：资料里还没选的几项（隐斜类型、非主视眼）、还没上传的记录、服务器不收的记录，和旧版本留在本机的记录要不要导入 */
 const user = useMe();
 const userId = computed(() => user.value?.id);
-/** 还没选隐斜类型。选了以后提示和指南里的重点才按这个人的情况来；选了就不再提 */
-const noPhoria = computed(() => !!user.value && !user.value.phoria);
+/** 资料里还没选的几项，缺哪项提哪项：选了隐斜类型，提示和指南里的重点才按这个人的情况来；
+ *  选了非主视眼，有的游戏才把关键的画面交给它看。都选了就不再提 */
+const missing = computed(() => {
+  const u = user.value;
+  const items: Array<[string, string]> = [];
+  if (u && !u.phoria) items.push(["隐斜类型", "选了以后，训练提示和使用指南里的重点都按你的情况来。"]);
+  if (u && !u.nonDominantEye) items.push(["非主视眼", "选了以后，有的游戏会把关键的画面交给它来练。"]);
+  return items;
+});
 
 /** 还留在这台设备上、没传上去的场次 */
 const waiting = ref(userId.value ? pendingCount(userId.value) : 0);
@@ -48,11 +55,13 @@ function decline(): void {
 </script>
 
 <template>
-  <div v-if="noPhoria || waiting || rejected || importable" class="flex flex-col gap-2 pt-2">
-    <Alert v-if="noPhoria" role="status">
+  <div v-if="missing.length || waiting || rejected || importable" class="flex flex-col gap-2 pt-2">
+    <Alert v-if="missing.length" role="status">
       <UserIcon />
-      <AlertTitle>选一下你的隐斜类型</AlertTitle>
-      <AlertDescription>选了以后，训练提示和使用指南里的重点都按你的情况来。</AlertDescription>
+      <AlertTitle>{{ missing.length === 1 ? `选一下你的${missing[0][0]}` : "基本资料里还有两项没选" }}</AlertTitle>
+      <AlertDescription>
+        <span v-for="[name, why] in missing" :key="name" class="block">{{ missing.length === 1 ? why : `${name}：${why}` }}</span>
+      </AlertDescription>
       <div class="col-start-2 mt-2">
         <Button as-child variant="outline">
           <RouterLink to="/account/profile">去选择</RouterLink>

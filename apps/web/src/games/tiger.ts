@@ -3,6 +3,7 @@ import { fmtAmount, fmtClock, fmtDelta } from "../core/format";
 import { demandToPx, eyeOffsets } from "../core/optics";
 import { h, inputRange } from "./dom";
 import { cage, text, tiger, type Ctx } from "./draw";
+import { keyEye } from "./eyes";
 import type { Game, GameDef, GameWorld, ResultRow } from "./types";
 
 const SLIDER_MIN = -20;
@@ -31,12 +32,9 @@ class TigerGame implements Game {
   private totalHold = 0;
   private peak = 0;
   private scale = 1;
-  private readonly tigerEye: "left" | "right";
   private readonly slider: HTMLInputElement;
 
   constructor(private readonly world: GameWorld) {
-    // 老虎给戴红色镜片的那只眼看，笼子给另一只
-    this.tigerEye = world.settings.redEye;
     this.onResize(world.w, world.h);
     this.slider = inputRange("range wide", { min: SLIDER_MIN, max: SLIDER_MAX, step: 0.5, value: 0 });
     this.slider.addEventListener("input", () => {
@@ -52,6 +50,11 @@ class TigerGame implements Game {
 
   onResize(w: number, h: number): void {
     this.scale = Math.max(0.5, Math.min(1.1, Math.min(w / 640, h / 420)));
+  }
+
+  /** 老虎交给非主视眼看（让它多参与），笼子给另一只。资料里没选非主视眼时，两步各换一只眼 */
+  private get tigerEye(): "left" | "right" {
+    return keyEye(this.world.weakEye, this.stage === "measure" ? 0 : 1);
   }
 
   private confirm(): void {
@@ -101,8 +104,7 @@ class TigerGame implements Game {
     const other = this.tigerEye === "left" ? "right" : "left";
     p.add(
       this.tigerEye,
-      o[this.tigerEye],
-      (ctx) => {
+      o[this.tigerEye],      (ctx) => {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.scale(k * 0.66, k * 0.66);
@@ -200,8 +202,9 @@ export const tigerCage: GameDef = {
   blurb: "经典的同时视训练图：一只眼看老虎，另一只眼看笼子。把老虎关进笼子，并保持住。",
   how: [
     "戴上眼镜：一只眼看到老虎，另一只眼看到笼子，两只眼各看各的。",
+    "老虎交给你的非主视眼看，让它多参与；还没选非主视眼时，两步各换一只眼。",
     "第一步：放松地看屏幕，拖动滑块或按 ← →，把老虎的身体对准笼子正中的刻度线，然后点确认。",
-    "第二步：从放松的位置出发，按住「按住」或空格，画面会慢慢错开，你要靠向内集合让老虎一直待在笼子正中。",
+    "第二步：从放松的位置出发，按住「按住」或空格，画面会慢慢错开，你要让老虎一直待在笼子正中。",
     "重影或看不清就松开，会自动退回去。",
   ],
     tip: {
@@ -212,6 +215,7 @@ export const tigerCage: GameDef = {
   controls: "← → 或滑块调整错位；确认后按住 = 老虎在笼子正中",
   seconds: 200,
   difficulty: "intermediate",
+  weakEye: true,
   hold: true,
   classic: true,
   result,

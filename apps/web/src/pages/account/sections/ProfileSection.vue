@@ -47,7 +47,7 @@ async function pickPhoria(value: AcceptableValue | AcceptableValue[]): Promise<v
   });
 }
 
-// ---- 非主视眼：选了就保存。「不填」在资料里是 null，按钮组里用一个固定的值代表它 ----
+// ---- 非主视眼：选了就保存。「不选」在资料里是 null，按钮组里用一个固定的值代表它 ----
 const NONE = "none";
 const eye = computed(() => user.value?.nonDominantEye ?? NONE);
 const { run: saveEye } = useAction();
@@ -80,9 +80,9 @@ async function pickEye(value: AcceptableValue | AcceptableValue[]): Promise<void
     </ToggleGroup>
   </SettingRow>
   <Separator />
-  <SettingRow title="非主视眼" description="只是资料，不影响任何训练逻辑。">
+  <SettingRow title="非主视眼" description="有的游戏把关键的画面交给这只眼看，让它多参与。不选的话，这些游戏里两只眼轮着来。">
     <ToggleGroup :model-value="eye" type="single" variant="outline" aria-label="非主视眼" @update:model-value="pickEye">
-      <ToggleGroupItem :value="NONE">不填</ToggleGroupItem>
+      <ToggleGroupItem :value="NONE">不选</ToggleGroupItem>
       <ToggleGroupItem value="left">左眼</ToggleGroupItem>
       <ToggleGroupItem value="right">右眼</ToggleGroupItem>
     </ToggleGroup>
