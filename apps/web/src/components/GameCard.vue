@@ -2,9 +2,11 @@
 import type { GameDef } from "@/games/types";
 import { computed } from "vue";
 import { fmtMinutes } from "@/core/format";
+import { phoriaOf } from "@/core/phoria";
 import { bestOf } from "@/core/stats";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useMe } from "@/composables/useMe";
 import { useStats } from "@/composables/useStats";
 import GameThumb from "./GameThumb.vue";
 
@@ -14,7 +16,10 @@ import GameThumb from "./GameThumb.vue";
  *  go 是右下角入口上的字。plain 给首页用：不显示最好成绩和训练提示，那些是账号里的数据 */
 const props = withDefaults(defineProps<{ game: GameDef; featured?: boolean; wide?: boolean; plain?: boolean; go?: string }>(), { go: "开始 →" });
 const all = useStats();
+const user = useMe();
 const best = computed(() => (props.plain || !props.game.best ? null : bestOf(all.value, props.game.id, props.game.best.key, props.game.best.dir)));
+/** 训练提示按隐斜类型分开写，这里取这个人那一句 */
+const tip = computed(() => props.game.tip?.[phoriaOf(user.value)]);
 </script>
 
 <template>
@@ -33,7 +38,7 @@ const best = computed(() => (props.plain || !props.game.best ? null : bestOf(all
         </div>
         <div class="mb-2 flex min-h-0 flex-1 flex-col">
           <p class="text-muted-foreground mt-1 line-clamp-3">{{ game.blurb }}</p>
-          <p v-if="featured && game.tip && !plain" class="text-muted-foreground mt-3 border-l-2 pl-3">{{ game.tip }}</p>
+          <p v-if="featured && tip && !plain" class="text-muted-foreground mt-3 border-l-2 pl-3">{{ tip }}</p>
           <p v-if="best !== null && game.best" class="text-muted-foreground mt-2 tabular-nums">{{ game.best.label }} <b class="text-primary ml-1 font-semibold">{{ game.best.format(best) }}</b></p>
         </div>
         <div :class="cn('text-muted-foreground mt-auto flex flex-wrap items-center justify-between gap-x-3 border-t pt-3 tabular-nums whitespace-nowrap', featured && 'lg:flex-none lg:flex-col lg:flex-nowrap lg:items-end lg:border-0 lg:pt-0')">
