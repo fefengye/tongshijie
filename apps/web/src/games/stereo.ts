@@ -1,7 +1,8 @@
-import { BOTH_COLOR, type Painter } from "../core/anaglyph";
+import { BOTH_COLOR, type DrawFn, type Painter } from "../core/anaglyph";
 import { arcsecToPx, eyeOffsets } from "../core/optics";
 import { fmtArcsec, stereoGrade } from "../core/format";
 import { Staircase } from "../core/staircase";
+import type { Dot } from "../core/rds";
 import { circle, text, type Ctx } from "./draw";
 import { offsetsFor, previous } from "./shared";
 import { h } from "./dom";
@@ -29,6 +30,45 @@ export function stereoRows(m: Record<string, number>): ResultRow[] {
       note: `参考分级：${stereoGrade(t)}（60″ 以内良好，60–200″ 较粗）。数值受屏幕和距离影响，只用来和自己比较。`,
     },
   ];
+}
+
+/**
+ * 量「最小深度差」的立体视游戏的结算说明。这几种玩法（图形找异、四格找凸、同层圆点）看着热闹，
+ * 条件不够标准，不当作立体视锐，也不进大厅的那一个数
+ */
+export function depthRows(m: Record<string, number>): ResultRow[] {
+  const t = m.threshold;
+  if (!t) {
+    return [
+      {
+        label: "最小深度差",
+        value: "没看出来",
+        note: "最大的深度差也没看出来。多半是还没融合，或有一只眼被抑制了：先练同时视和双眼融合，戴好眼镜再来。",
+      },
+    ];
+  }
+  return [
+    {
+      label: "最小深度差",
+      value: fmtArcsec(t),
+      note: "还能认出来的最小深度差，越小越细。数值受屏幕和距离影响，只用来和自己比较；它不是医院测的立体视锐。",
+    },
+    { label: "答对 / 一共", value: `${m.correct ?? 0} / ${m.trials ?? 0}` },
+  ];
+}
+
+/** 把一串点画成实心小圆。(ox, oy) 是这一串点自己的原点在画面上的位置 */
+export function dots(list: ReadonlyArray<Dot>, r: number, ox = 0, oy = 0): DrawFn {
+  return (ctx) => {
+    ctx.beginPath();
+    for (const d of list) {
+      const x = ox + d.x;
+      const y = oy + d.y;
+      ctx.moveTo(x + r, y);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  };
 }
 
 /**
@@ -145,7 +185,7 @@ export function caption(p: Painter, w: number, title: string, sub: string): void
 }
 
 /** 标出正确答案：答对时是细环，答错时用白字说明 */
-function markAnswer(p: Painter, x: number, y: number, r: number, ok: boolean, label: string): void {
+export function markAnswer(p: Painter, x: number, y: number, r: number, ok: boolean, label: string): void {
   p.add("both", 0, (ctx) => {
     ctx.strokeStyle = BOTH_COLOR;
     ctx.lineWidth = 3;
