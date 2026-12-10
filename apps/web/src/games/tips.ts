@@ -5,6 +5,9 @@ export type Side = "converge" | "diverge";
 
 export const sideName = (side: Side): string => (side === "converge" ? "集合" : "散开");
 
+/** 两个方向用哪种视差，全站只有这一处约定：集合是交叉视差（左眼的画面在右眼画面的右边），散开是非交叉视差 */
+export const SIGN: Record<Side, 1 | -1> = { converge: 1, diverge: -1 };
+
 /** 这一类人的重点在不在这一侧：外隐斜多练集合，内隐斜多练散开。还没确定隐斜类型时两边都算 */
 export function isFocusSide(side: Side, phoria: PhoriaChoice): boolean {
   if (phoria === "unset") return true;

@@ -2,6 +2,7 @@ import { fallingBlocks } from "./blocks";
 import { fmtAmount, fmtArcsec } from "../core/format";
 import { fusionGames } from "./fusion";
 import { forestFlight } from "./flight";
+import { convergeDots, divergeDots } from "./dotFuse";
 import { hiddenE } from "./rdsGame";
 import { aimShoot } from "./shoot";
 import { matchPairs } from "./pairs";
@@ -24,8 +25,10 @@ const BEST: Record<string, BestSpec> = {
   "match-pairs": { key: "rounds", dir: "max", label: "最佳", format: (v) => `${v} 副` },
   "hold-converge": hold,
   "manual-converge": hold,
+  "converge-dots": hold,
   "hold-diverge": hold,
   "manual-diverge": hold,
+  "diverge-dots": hold,
   "vergence-range": { key: "bo", dir: "max", label: "集合最佳", format: amount },
   "near-balls": stereo,
   "hidden-e": stereo,
@@ -41,8 +44,10 @@ export const GAMES: GameDef[] = [
   aimShoot,
   matchPairs,
   ...fusionGames.slice(0, 2),
+  convergeDots,
   vergenceRange,
   ...fusionGames.slice(2),
+  divergeDots,
   nearBalls,
   hiddenE,
   ringDepth,

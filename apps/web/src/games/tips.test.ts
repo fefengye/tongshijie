@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isFocusSide, loadTip, sideName } from "./tips";
+import { eyeOffsets } from "../core/optics";
+import { isFocusSide, loadTip, sideName, SIGN } from "./tips";
 
 // 这一条决定提示和结算里说的是「往外推」还是「维持即可」，说反了会把人往错的方向练
 describe("哪一侧是重点", () => {
@@ -18,6 +19,18 @@ describe("哪一侧是重点", () => {
   it("方向的名字", () => {
     expect(sideName("converge")).toBe("集合");
     expect(sideName("diverge")).toBe("散开");
+  });
+});
+
+// 集合和散开的视差符号写反，两幅点阵就要朝相反的方向才能叠起来
+describe("集合和散开用哪种视差", () => {
+  it("集合是交叉视差：左眼的画面在右眼画面的右边；散开反过来", () => {
+    const converge = eyeOffsets(SIGN.converge * 40);
+    const diverge = eyeOffsets(SIGN.diverge * 40);
+    expect(converge.left).toBeGreaterThan(converge.right);
+    expect(converge.left).toBeGreaterThan(0);
+    expect(diverge.left).toBeLessThan(diverge.right);
+    expect(diverge.left).toBeLessThan(0);
   });
 });
 

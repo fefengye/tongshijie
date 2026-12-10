@@ -204,8 +204,8 @@ class FusionGame implements Game {
   }
 }
 
-/** 结算里「保持」那一行的说明：这一侧是重点就鼓励往外推，不是就只求维持 */
-function sideNote(side: Side, phoria: PhoriaChoice): string {
+/** 结算里「保持」那一行的说明：这一侧是重点就鼓励往外推，不是就只求维持。集合点阵、散开点阵也用它 */
+export function sideNote(side: Side, phoria: PhoriaChoice): string {
   if (phoria === "unset") return "重点看这个数：清晰单一的范围在变大，就是进步。不要靠眯眼或歪头硬撑。";
   const name = PHORIA_NAMES[phoria];
   return isFocusSide(side, phoria)
@@ -265,7 +265,8 @@ function sideTip(side: Side, phoria: PhoriaChoice): string {
     : `${name}的${sideName(side)}方向通常不弱，维持即可。练到不舒服就停，不要追求更大的量。`;
 }
 
-const tipsOf = (side: Side): GameDef["tip"] => ({ exo: sideTip(side, "exo"), eso: sideTip(side, "eso"), unset: sideTip(side, "unset") });
+/** 一个方向的训练提示，三种隐斜类型各一句。集合点阵、散开点阵也用它 */
+export const tipsOf = (side: Side): GameDef["tip"] => ({ exo: sideTip(side, "exo"), eso: sideTip(side, "eso"), unset: sideTip(side, "unset") });
 const HOLD_CONTROLS = "按住按钮或空格 = 画面单一清晰；出现数字按 1–4";
 const MANUAL_CONTROLS = "← → 或滑块调分离量；按住按钮或空格保持融合 5 秒";
 
