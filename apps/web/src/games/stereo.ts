@@ -1,9 +1,9 @@
+import { BOTH_COLOR, type Painter } from "../core/anaglyph";
 import { arcsecToPx, eyeOffsets } from "../core/optics";
 import { fmtArcsec, stereoGrade } from "../core/format";
 import { Staircase } from "../core/staircase";
 import { circle, text, type Ctx } from "./draw";
 import { offsetsFor, previous } from "./shared";
-import { BOTH_COLOR, type Painter } from "../core/anaglyph";
 import { h } from "./dom";
 import { LOAD_OPTION, type Game, type GameDef, type GameWorld, type ResultRow } from "./types";
 
@@ -47,13 +47,14 @@ export abstract class StereoGame implements Game {
   private wrongStreak = 0;
   private undetected = false;
   private lock = 0;
+  /** 第一题还没出，见 deal */
+  private pending = true;
 
   constructor(world: GameWorld, id: string) {
     this.world = world;
     // 从上次成绩的上方起步，省掉一串太简单的题
     const prev = previous(id, "threshold");
     this.stair = new Staircase(prev ? Math.min(2000, prev * 1.6) : 800, 20, 2400);
-    this.nextTrial();
   }
 
   onResize(): void {
@@ -64,7 +65,18 @@ export abstract class StereoGame implements Game {
   /** 画当前这一题。reveal 为 true 表示正在展示上一题的答案 */
   protected abstract paint(p: Painter, reveal: boolean): void;
 
+  /**
+   * 出第一题。不在构造函数里出：子类带初值的字段（答案是哪个、朝哪边）要等构造函数回到子类里才赋值，
+   * 在父类的构造函数里出的题会被那些初值盖掉，第一题就永远一样
+   */
+  private deal(): void {
+    if (!this.pending) return;
+    this.pending = false;
+    this.nextTrial();
+  }
+
   protected answer(ok: boolean, message: string): void {
+    this.deal();
     if (this.lock > 0 || this.trial >= TRIALS) return;
     this.trial++;
     this.lastOk = ok;
@@ -93,6 +105,7 @@ export abstract class StereoGame implements Game {
   }
 
   update(dt: number): void {
+    this.deal();
     if (this.lock <= 0) return;
     this.lock -= dt;
     this.reveal = Math.max(0, this.reveal - dt);
@@ -105,6 +118,7 @@ export abstract class StereoGame implements Game {
   }
 
   render(): void {
+    this.deal();
     if (!this.dirty) return;
     this.dirty = false;
     const { eyes } = this.world;
